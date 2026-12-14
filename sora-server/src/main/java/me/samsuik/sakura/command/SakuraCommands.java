@@ -1,9 +1,7 @@
 package me.samsuik.sakura.command;
 
 import me.samsuik.sakura.SakuraFeatureHooks;
-import me.samsuik.sakura.command.subcommand.ConfigCommand;
-import me.samsuik.sakura.command.subcommand.MechanicCommand;
-import me.samsuik.sakura.command.subcommand.TPSCommand;
+import me.samsuik.sakura.command.subcommand.*;
 import me.samsuik.sakura.command.subcommand.debug.DebugCommand;
 import me.samsuik.sakura.command.subcommand.debug.DebugLocalConfiguration;
 import net.minecraft.server.MinecraftServer;

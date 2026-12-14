@@ -5,7 +5,7 @@ Subject: [PATCH] Add maxSearch to getEntities
 
 
 diff --git a/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/ChunkEntitySlices.java b/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/ChunkEntitySlices.java
-index 6087d66f6ba9c1389dd7997f53cf867f07a6744d..5db28a841fc00366cb3934945b665325a8ead896 100644
+index d5b4763403131b9e78371f468aea33bfa01eacb6..6ff622b6b1b79f7519cdc4d6257ba222789ff75b 100644
 --- a/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/ChunkEntitySlices.java
 +++ b/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/ChunkEntitySlices.java
 @@ -83,6 +83,7 @@ public final class ChunkEntitySlices {
@@ -32,7 +32,7 @@ index 6087d66f6ba9c1389dd7997f53cf867f07a6744d..5db28a841fc00366cb3934945b665325
      }
  
      public <T extends Entity> void getEntities(final EntityType<?> type, final AABB box, final List<? super T> into,
-@@ -586,6 +594,13 @@ public final class ChunkEntitySlices {
+@@ -587,6 +595,13 @@ public final class ChunkEntitySlices {
  
          public boolean getEntitiesLimited(final Entity except, final AABB box, final List<Entity> into, final Predicate<? super Entity> predicate,
                                            final int maxCount) {
@@ -46,7 +46,7 @@ index 6087d66f6ba9c1389dd7997f53cf867f07a6744d..5db28a841fc00366cb3934945b665325
              if (this.count == 0) {
                  return false;
              }
-@@ -607,8 +622,14 @@ public final class ChunkEntitySlices {
+@@ -609,8 +624,14 @@ public final class ChunkEntitySlices {
  
                  final Entity[] storage = list.storage;
  
@@ -64,10 +64,10 @@ index 6087d66f6ba9c1389dd7997f53cf867f07a6744d..5db28a841fc00366cb3934945b665325
                      if (entity == null || entity == except || !entity.getBoundingBox().intersects(box)) {
                          continue;
 diff --git a/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/EntityLookup.java b/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/EntityLookup.java
-index 56e71bf01f22579c294c6b33450bd282e082f6ae..0e354419119646da69204178f6a37ff2f7c006c8 100644
+index 85c2d2fe2f3606a26e3c67435e90f92b00eff99d..0ff9f5a24cc32ec3a562536be69c36af5bf910a6 100644
 --- a/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/EntityLookup.java
 +++ b/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/EntityLookup.java
-@@ -726,6 +726,13 @@ public abstract class EntityLookup implements LevelEntityGetter<Entity> {
+@@ -730,6 +730,13 @@ public abstract class EntityLookup implements LevelEntityGetter<Entity> {
  
      public void getEntities(final Entity except, final AABB box, final List<Entity> into, final Predicate<? super Entity> predicate,
                              final int maxCount) {
@@ -81,7 +81,7 @@ index 56e71bf01f22579c294c6b33450bd282e082f6ae..0e354419119646da69204178f6a37ff2
          final int minChunkX = (Mth.floor(box.minX) - 2) >> 4;
          final int minChunkZ = (Mth.floor(box.minZ) - 2) >> 4;
          final int maxChunkX = (Mth.floor(box.maxX) + 2) >> 4;
-@@ -757,7 +764,7 @@ public abstract class EntityLookup implements LevelEntityGetter<Entity> {
+@@ -761,7 +768,7 @@ public abstract class EntityLookup implements LevelEntityGetter<Entity> {
                              continue;
                          }
  
@@ -91,10 +91,10 @@ index 56e71bf01f22579c294c6b33450bd282e082f6ae..0e354419119646da69204178f6a37ff2
                          }
                      }
 diff --git a/net/minecraft/world/level/Level.java b/net/minecraft/world/level/Level.java
-index a568ba9028378546a0647cd0efe70ce3ca413f81..e0008123f3af60a5598510dda11364648873eed1 100644
+index d4569706c7cd300b8260b30f5bfe750351e696a8..817a924e8c02957eef6b3bc7326d47875551e91b 100644
 --- a/net/minecraft/world/level/Level.java
 +++ b/net/minecraft/world/level/Level.java
-@@ -1867,10 +1867,18 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+@@ -1870,10 +1870,18 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
          this.getEntities(type, bb, selector, output, Integer.MAX_VALUE);
      }
  
@@ -114,7 +114,7 @@ index a568ba9028378546a0647cd0efe70ce3ca413f81..e0008123f3af60a5598510dda1136464
          Profiler.get().incrementCounter("getEntities");
  
          if (entityTypeTest instanceof net.minecraft.world.entity.EntityType<T> byType) {
-@@ -1887,7 +1895,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+@@ -1890,7 +1898,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
  
          if (entityTypeTest == null) {
              if (maxCount != Integer.MAX_VALUE) {

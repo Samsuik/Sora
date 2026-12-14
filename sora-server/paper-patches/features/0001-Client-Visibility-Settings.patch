@@ -5,10 +5,10 @@ Subject: [PATCH] Client Visibility Settings
 
 
 diff --git a/src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java b/src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java
-index 4d6624b80373e619d2ce2bfd6a73f93a0bd2f1b4..287488b0711b97cb80cf8b35da048fa29d061518 100644
+index 62b648d9eab63925d7dfccac078514ac6e349202..17010d60c8bc1421ae688b35f75a8d00a2e5866c 100644
 --- a/src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java
 +++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java
-@@ -2251,6 +2251,11 @@ public class CraftPlayer extends CraftHumanEntity implements Player, PluginMessa
+@@ -2261,6 +2261,11 @@ public class CraftPlayer extends CraftHumanEntity implements Player, PluginMessa
              handle.expToDrop = data.getIntOr("expToDrop", 0);
              handle.keepLevel = data.getBooleanOr("keepLevel", false);
          });
@@ -20,7 +20,7 @@ index 4d6624b80373e619d2ce2bfd6a73f93a0bd2f1b4..287488b0711b97cb80cf8b35da048fa2
      }
  
      public void setExtraData(ValueOutput output) {
-@@ -2272,6 +2277,10 @@ public class CraftPlayer extends CraftHumanEntity implements Player, PluginMessa
+@@ -2282,6 +2287,10 @@ public class CraftPlayer extends CraftHumanEntity implements Player, PluginMessa
          paper.putLong("LastLogin", handle.loginTime);
          paper.putLong("LastSeen", System.currentTimeMillis());
          // Paper end
@@ -31,7 +31,7 @@ index 4d6624b80373e619d2ce2bfd6a73f93a0bd2f1b4..287488b0711b97cb80cf8b35da048fa2
      }
  
      @Override
-@@ -2869,6 +2878,13 @@ public class CraftPlayer extends CraftHumanEntity implements Player, PluginMessa
+@@ -2898,6 +2907,13 @@ public class CraftPlayer extends CraftHumanEntity implements Player, PluginMessa
          return this.getHandle().allowsListing();
      }
  

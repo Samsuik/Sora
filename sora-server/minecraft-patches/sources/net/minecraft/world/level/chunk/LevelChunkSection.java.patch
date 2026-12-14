@@ -1,27 +1,16 @@
 --- a/net/minecraft/world/level/chunk/LevelChunkSection.java
 +++ b/net/minecraft/world/level/chunk/LevelChunkSection.java
-@@ -321,12 +_,23 @@
-         final BiomeResolver biomeResolver, final Climate.Sampler sampler, final int quartMinX, final int quartMinY, final int quartMinZ
-     ) {
-         PalettedContainer<Holder<Biome>> newBiomes = this.biomes.recreate();
-+        Holder<Biome> biome = null; // Sakura - calculate biome noise for each chunk section
-         int size = 4;
+@@ -313,6 +_,13 @@
+     // CraftBukkit end
  
-         for (int x = 0; x < 4; x++) {
-             for (int y = 0; y < 4; y++) {
-                 for (int z = 0; z < 4; z++) {
--                    newBiomes.getAndSetUnchecked(x, y, z, biomeResolver.getNoiseBiome(quartMinX + x, quartMinY + y, quartMinZ + z, sampler));
-+                    // Sakura start - calculate biome noise once for each chunk section
-+                    if (biome == null || !me.samsuik.sakura.configuration.GlobalConfiguration.get().environment.calculateBiomeNoiseOncePerChunkSection) {
-+                        biome = biomeResolver.getNoiseBiome(
-+                            quartMinX + x,
-+                            quartMinY + y,
-+                            quartMinZ + z,
-+                            sampler
-+                        );
-+                    }
-+                    newBiomes.getAndSetUnchecked(x, y, z, biome);
-+                    // Sakura end - calculate biome noise once for each chunk section
-                 }
-             }
-         }
+     public void fillBiome(final BiomeResolver biomeResolver, final int minX, final int minY, final int minZ) {
++        // Sakura start - calculate biome noise once for each chunk section
++        // todo: upd/26.4: check if this is still necessary
++        if (me.samsuik.sakura.configuration.GlobalConfiguration.get().environment.calculateBiomeNoiseOncePerChunkSection) {
++            return;
++        }
++        // Sakura end - calculate biome noise once for each chunk section
++
+         this.biomes = biomeResolver.fillSection(this.biomes, minX, minY, minZ);
+     }
+ 

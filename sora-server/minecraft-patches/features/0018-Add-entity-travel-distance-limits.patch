@@ -5,10 +5,10 @@ Subject: [PATCH] Add entity travel distance limits
 
 
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index 8c0f6a1dc35dcdd5cc0f617301a2f28b1e20b83c..66bfb4a029e67c53a6cc16a5310d63fca28dc944 100644
+index d6d81ed9e548ba116c32f0a2fe3ca7f9bf3fe4f3..42d622649dc7dc900b6dd4e565d69a932be8b1e9 100644
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
-@@ -1485,6 +1485,11 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -1508,6 +1508,11 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
              } else {entity.inactiveTick();} // Paper - EAR 2
          }
          // Sakura end - optimise cannon entities
@@ -21,10 +21,10 @@ index 8c0f6a1dc35dcdd5cc0f617301a2f28b1e20b83c..66bfb4a029e67c53a6cc16a5310d63fc
  
          for (Entity passenger : entity.getPassengers()) {
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index e02aba18d92b80428eb2873b06bac635f021abfb..5cf7bd089460aaf59ade9f9a64b28eadcc544158 100644
+index f306967c232cc6b27bce1d6edad4a232a54cfac0..ce6a1bffe3ae9910778745b3afb97f524f5881cb 100644
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
-@@ -171,6 +171,18 @@ public abstract class Entity
+@@ -173,6 +173,18 @@ public abstract class Entity
      static boolean isLevelAtLeast(ValueInput input, int level) {
          return input.getIntOr("Bukkit.updateLevel", CURRENT_LEVEL) >= level;
      }
@@ -43,7 +43,7 @@ index e02aba18d92b80428eb2873b06bac635f021abfb..5cf7bd089460aaf59ade9f9a64b28ead
  
      // Paper start - Share random for entities to make them more random
      public static RandomSource SHARED_RANDOM = new RandomRandomSource();
-@@ -651,6 +663,7 @@ public abstract class Entity
+@@ -660,6 +672,7 @@ public abstract class Entity
          this.setPos(0.0, 0.0, 0.0);
          this.eyeHeight = this.dimensions.eyeHeight();
          this.despawnTime = level == null || type == EntityTypes.PLAYER ? -1 : level.paperConfig().entities.spawning.despawnTime.getOrDefault(type, io.papermc.paper.configuration.type.number.IntOr.Disabled.DISABLED).or(-1); // Paper - entity despawn time limit

@@ -4,6 +4,50 @@ Date: Sun, 29 Mar 2026 20:25:30 +0100
 Subject: [PATCH] Introduce limit on instant block falling
 
 
+diff --git a/me/samsuik/sakura/entity/FallingBlockColumnLimits.java b/me/samsuik/sakura/entity/FallingBlockColumnLimits.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..b2d3d98a616388abc8ec2da45cdb72b1c4314abf
+--- /dev/null
++++ b/me/samsuik/sakura/entity/FallingBlockColumnLimits.java
+@@ -0,0 +1,38 @@
++package me.samsuik.sakura.entity;
++
++import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
++import net.minecraft.core.BlockPos;
++import net.minecraft.world.level.ChunkPos;
++
++/**
++ * Falling blocks are able to fall instantly when they are scheduled in order.
++ */
++public final class FallingBlockColumnLimits {
++    private final Long2ObjectOpenHashMap<Column> columns = new Long2ObjectOpenHashMap<>();
++
++    public int count(final BlockPos pos) {
++        final long columnKey = ChunkPos.pack(pos.getX(), pos.getZ());
++        final Column column = this.columns.computeIfAbsent(columnKey, c -> new Column());
++        return column.count(pos);
++    }
++
++    public void clear() {
++        this.columns.clear();
++    }
++
++    private static final class Column {
++        private BlockPos lastToFall;
++        private int count;
++
++        public int count(final BlockPos pos) {
++            if (this.lastToFall == null || pos.getY() == this.lastToFall.getY() + 1) {
++                this.count++;
++            } else {
++                this.count = 0;
++            }
++
++            this.lastToFall = pos;
++            return this.count;
++        }
++    }
++}
 diff --git a/me/samsuik/sakura/scheduler/ScheduleSakuraTasks.java b/me/samsuik/sakura/scheduler/ScheduleSakuraTasks.java
 index fe1294fa83e1a3c42cbbd762d531b18b2a8cfe89..92b01f8941aec04a3c2cef369d7e6c1eeac11579 100644
 --- a/me/samsuik/sakura/scheduler/ScheduleSakuraTasks.java
@@ -16,28 +60,28 @@ index fe1294fa83e1a3c42cbbd762d531b18b2a8cfe89..92b01f8941aec04a3c2cef369d7e6c1e
      }
  }
 diff --git a/net/minecraft/world/entity/item/FallingBlockEntity.java b/net/minecraft/world/entity/item/FallingBlockEntity.java
-index e86a30a196589d2d696d8374fb8b2021d0e647c7..c264cd3da0a9537acb4ab6e08cb2222091eee709 100644
+index 6bd8310eb371dc84a43a9d9d125760a4e432f233..62859d6d02920e8a70b72c414aa3870ac4007a70 100644
 --- a/net/minecraft/world/entity/item/FallingBlockEntity.java
 +++ b/net/minecraft/world/entity/item/FallingBlockEntity.java
-@@ -213,6 +213,13 @@ public class FallingBlockEntity extends Entity implements me.samsuik.sakura.enti
-             state.hasProperty(BlockStateProperties.WATERLOGGED) ? state.setValue(BlockStateProperties.WATERLOGGED, false) : state
+@@ -231,6 +231,13 @@ public class FallingBlockEntity extends Entity implements me.samsuik.sakura.enti
+             level, pos.getX() + 0.5, spawnY, pos.getZ() + 0.5, state.trySetValue(BlockStateProperties.WATERLOGGED, false) // Sakura - configure server mechanics
          );
          if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(entity, pos, state.getFluidState().createLegacyBlock())) return entity; // CraftBukkit
 +
 +        // Sakura start - limit instant block falling
-+        final int instantBlockFallLimit = level.sakuraConfig().cannons.restrictions.instantBlockFallLimit.or(-1);
-+        if (instantBlockFallLimit > 1 && level.fallingBlockColumnLimits.count(pos) >= instantBlockFallLimit && level instanceof ServerLevel serverLevel) {
++        final int instantBlockFallingLimit = level.sakuraConfig().cannons.restrictions.instantBlockFallingLimit.or(-1);
++        if (instantBlockFallingLimit > 1 && level.fallingBlockColumnLimits.count(pos) >= instantBlockFallingLimit && level instanceof ServerLevel serverLevel) {
 +            serverLevel.getBlockTicks().clearArea(new net.minecraft.world.level.levelgen.structure.BoundingBox(pos.above()));
 +        }
 +        // Sakura end - limit instant block falling
          // Sakura start - configure server mechanics
-         if (entity.mechanicsTarget().atLeast(me.samsuik.sakura.mechanics.MechanicVersion.v1_18_2)) {
-             level.setBlock(pos, state.getFluidState().createLegacyBlock(), Block.UPDATE_ALL);
+         if (entity.mechanicsTarget.atLeast(me.samsuik.sakura.mechanics.MechanicVersion.v1_18_2)) {
+             level.setBlockAndUpdate(pos, state.getFluidState().createLegacyBlock());
 diff --git a/net/minecraft/world/level/Level.java b/net/minecraft/world/level/Level.java
-index ea7e1ae0a00e9a725e4a076b9d18e3bc317c13e3..8d2b41cc27da26fee2e858208608520811634520 100644
+index 369bfa11dcbd3c8073259ce0178e38850178899c..9b4c6c9ccd53b3f9f05b189f9938582f2feda562 100644
 --- a/net/minecraft/world/level/Level.java
 +++ b/net/minecraft/world/level/Level.java
-@@ -899,6 +899,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+@@ -890,6 +890,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
      public final me.samsuik.sakura.mechanics.sake.DispenseRelocationHandler dispenseRelocationHandler = new me.samsuik.sakura.mechanics.sake.DispenseRelocationHandler(this); // Sakura - configure server mechanics
      public final me.samsuik.sakura.explosion.DurableBlockManager durabilityManager = new me.samsuik.sakura.explosion.DurableBlockManager(); // Sakura - explosion durable blocks
      public final me.samsuik.sakura.redstone.RedstoneWireCache redstoneWireCache = new me.samsuik.sakura.redstone.RedstoneWireCache(); // Sakura - cache vanilla and eigencraft wires

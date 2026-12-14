@@ -4,7 +4,7 @@ import me.samsuik.sakura.configuration.GlobalConfiguration;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.component.PatchedDataComponentMap;
-import net.minecraft.world.item.Item;
+import net.minecraft.world.item.*;
 import net.minecraft.world.item.component.BlocksAttacks;
 import org.jspecify.annotations.NullMarked;
 

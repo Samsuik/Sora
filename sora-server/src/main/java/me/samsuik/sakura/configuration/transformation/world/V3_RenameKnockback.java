@@ -7,7 +7,7 @@ import org.spongepowered.configurate.transformation.ConfigurationTransformation;
 import java.util.Map;
 
 import static org.spongepowered.configurate.NodePath.path;
-import static org.spongepowered.configurate.transformation.TransformAction.rename;
+import static org.spongepowered.configurate.transformation.TransformAction.*;
 
 @NullMarked
 public final class V3_RenameKnockback {

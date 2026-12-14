@@ -5,10 +5,10 @@ Subject: [PATCH] Protect blocks above a configured Y-level from explosions
 
 
 diff --git a/net/minecraft/world/level/ServerExplosion.java b/net/minecraft/world/level/ServerExplosion.java
-index 7c46a95663233da97cb956bf6eea0d6dd8dc93af..23a63a6dc5d3e65b7c09ad5beeef8ff8f1a310d0 100644
+index 953fab9dbf8dd9969d7abc54a13af7f612e261f1..c5ea6286c635d5992cf7b5250bb242786dc70ba7 100644
 --- a/net/minecraft/world/level/ServerExplosion.java
 +++ b/net/minecraft/world/level/ServerExplosion.java
-@@ -374,6 +374,11 @@ public class ServerExplosion implements Explosion {
+@@ -373,6 +373,11 @@ public class ServerExplosion implements Explosion {
              final Block block = blockState.getBlock();
              final me.samsuik.sakura.explosion.durable.DurableMaterial material = this.durableMaterials.get(block);
  

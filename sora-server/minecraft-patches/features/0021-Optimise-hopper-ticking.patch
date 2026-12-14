@@ -4,13 +4,13 @@ Date: Mon, 12 Aug 2024 15:35:57 +0100
 Subject: [PATCH] Optimise hopper ticking
 
 
-diff --git a/me/samsuik/sakura/container/SlotCountingItemList.java b/me/samsuik/sakura/container/SlotCountingItemList.java
+diff --git a/me/samsuik/sakura/utils/collections/SlotCountingItemList.java b/me/samsuik/sakura/utils/collections/SlotCountingItemList.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..822e29472b94c77ca93963110a69fab6872f4032
+index 0000000000000000000000000000000000000000..2b6b47edf541bfef01f1ee7fa14397158a93eb28
 --- /dev/null
-+++ b/me/samsuik/sakura/container/SlotCountingItemList.java
++++ b/me/samsuik/sakura/utils/collections/SlotCountingItemList.java
 @@ -0,0 +1,134 @@
-+package me.samsuik.sakura.container;
++package me.samsuik.sakura.utils.collections;
 +
 +import me.samsuik.sakura.tracking.ChangeListener;
 +import net.minecraft.core.NonNullList;
@@ -26,7 +26,7 @@ index 0000000000000000000000000000000000000000..822e29472b94c77ca93963110a69fab6
 + */
 +@NullMarked
 +public final class SlotCountingItemList extends NonNullList<ItemStack> {
-+    public static SlotCountingItemList withSize(final int size, final ItemStack defaultItem) {
++    public static SlotCountingItemList withSize(final int size, final @Nullable ItemStack defaultItem) {
 +        final ItemStack[] items = new ItemStack[size];
 +        Arrays.fill(items, defaultItem);
 +        return new SlotCountingItemList(Arrays.asList(items), defaultItem);
@@ -145,10 +145,10 @@ index 0000000000000000000000000000000000000000..822e29472b94c77ca93963110a69fab6
 +    }
 +}
 diff --git a/net/minecraft/world/level/Level.java b/net/minecraft/world/level/Level.java
-index 5c895e9c0e0ab88bb55d92756fd2f1756fcca5c3..3063e0c9de5a47c0df9e25bb0f438c3e8d9799f9 100644
+index 6f2667fff87651b2e891b26e5dd6a9a599142108..34501470bf0f594aa6093db95c07d0c44342a236 100644
 --- a/net/minecraft/world/level/Level.java
 +++ b/net/minecraft/world/level/Level.java
-@@ -1579,7 +1579,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+@@ -1584,7 +1584,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
          // Paper end - Fix MC-117075 use removeAll
              if (ticker.isRemoved()) {
                  toRemove.add(ticker); // Paper - Fix MC-117075 use removeAll
@@ -158,10 +158,10 @@ index 5c895e9c0e0ab88bb55d92756fd2f1756fcca5c3..3063e0c9de5a47c0df9e25bb0f438c3e
                  // Paper start - rewrite chunk system
                  if ((++tickedEntities & 7) == 0) {
 diff --git a/net/minecraft/world/level/block/HopperBlock.java b/net/minecraft/world/level/block/HopperBlock.java
-index 3932da81757ea0ab7a41617165f5b64dc44ea3eb..6b971c7bf59affc49ab3d45df9969025455ad20b 100644
+index c2d18458ce81c2d1523b3cf932e3c133c75b6f3f..0864412e9a03ae7bfeaf730fe0719416959f51df 100644
 --- a/net/minecraft/world/level/block/HopperBlock.java
 +++ b/net/minecraft/world/level/block/HopperBlock.java
-@@ -124,6 +124,12 @@ public class HopperBlock extends BaseEntityBlock {
+@@ -117,6 +117,12 @@ public class HopperBlock extends BaseEntityBlock {
      private void checkPoweredState(final Level level, final BlockPos pos, final BlockState state) {
          boolean shouldBeOn = !level.hasNeighborSignal(pos);
          if (shouldBeOn != state.getValue(ENABLED)) {
@@ -175,12 +175,12 @@ index 3932da81757ea0ab7a41617165f5b64dc44ea3eb..6b971c7bf59affc49ab3d45df9969025
          }
      }
 diff --git a/net/minecraft/world/level/block/entity/BlockEntity.java b/net/minecraft/world/level/block/entity/BlockEntity.java
-index d4453e8236daf2c540478c051f3a4ec2f7e90f7e..4f62d57ab57afd3d05b24fb2d6432e49023912a4 100644
+index fd8227022d6dd8438ea6764bf1f5646e16394af7..da5b25bc2570e3df80362b18fe2db9640eb2a828 100644
 --- a/net/minecraft/world/level/block/entity/BlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/BlockEntity.java
-@@ -53,6 +53,31 @@ public abstract class BlockEntity implements DebugValueSource, TypedInstance<Blo
-     private BlockState blockState;
+@@ -55,6 +55,31 @@ public abstract class BlockEntity implements DebugValueSource, TypedInstance<Blo
      private DataComponentMap components = DataComponentMap.EMPTY;
+     public boolean real = true; // Paper - mark block entities that aren't actually in the level
  
 +    // Sakura start - optimise hopper ticking
 +    private boolean blockEntityTicking = true;
@@ -211,7 +211,7 @@ index d4453e8236daf2c540478c051f3a4ec2f7e90f7e..4f62d57ab57afd3d05b24fb2d6432e49
          this.type = type;
          this.worldPosition = worldPosition.immutable();
 diff --git a/net/minecraft/world/level/block/entity/HopperBlockEntity.java b/net/minecraft/world/level/block/entity/HopperBlockEntity.java
-index fef616d7b92454a721f7a14941b62a8963080cc5..620196fbf068961eb6aef145c96c8a55c18c63ef 100644
+index c094f53b72811eb20873944a5cedeb1ab24337ee..c20db83603800d06af8c3cab4857271ca7f7f3f7 100644
 --- a/net/minecraft/world/level/block/entity/HopperBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/HopperBlockEntity.java
 @@ -28,13 +28,13 @@ import net.minecraft.world.level.storage.ValueOutput;
@@ -226,11 +226,11 @@ index fef616d7b92454a721f7a14941b62a8963080cc5..620196fbf068961eb6aef145c96c8a55
      private static final int NO_COOLDOWN_TIME = -1;
      private static final Component DEFAULT_NAME = Component.translatable("container.hopper");
 -    private NonNullList<ItemStack> items = NonNullList.withSize(5, ItemStack.EMPTY);
-+    private me.samsuik.sakura.container.SlotCountingItemList items = me.samsuik.sakura.container.SlotCountingItemList.withSize(5, ItemStack.EMPTY); // Sakura - optimise hopper ticking
++    private me.samsuik.sakura.utils.collections.SlotCountingItemList items = me.samsuik.sakura.utils.collections.SlotCountingItemList.withSize(5, ItemStack.EMPTY); // Sakura - optimise hopper ticking
      public int cooldownTime = -1;
      private long tickedGameTime;
      private Direction facing;
-@@ -72,6 +72,119 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
+@@ -72,6 +72,121 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
          this.maxStack = size;
      }
      // CraftBukkit end
@@ -300,12 +300,13 @@ index fef616d7b92454a721f7a14941b62a8963080cc5..620196fbf068961eb6aef145c96c8a55
 +        }
 +
 +        sourceContainer = getSourceContainer(level, hopper, pos, state);
++        if (!(sourceContainer instanceof BlockEntity)) {
++            return sourceContainer;
++        }
++
 +        hbe.listenForContainerChanges(sourceContainer, SOURCE_CONTAINER);
 +        hbe.containers[0] = sourceContainer;
-+
-+        if (sourceContainer != null) {
-+            sourceContainer.watch(hbe);
-+        }
++        sourceContainer.watch(hbe);
 +
 +        return sourceContainer;
 +    }
@@ -325,12 +326,13 @@ index fef616d7b92454a721f7a14941b62a8963080cc5..620196fbf068961eb6aef145c96c8a55
 +        }
 +
 +        attachedContainer = getAttachedContainer(level, pos, hbe);
++        if (!(attachedContainer instanceof BlockEntity)) {
++            return attachedContainer;
++        }
++
 +        hbe.listenForContainerChanges(attachedContainer, ATTACHED_CONTAINER);
 +        hbe.containers[1] = attachedContainer;
-+
-+        if (attachedContainer != null) {
-+            attachedContainer.watch(hbe);
-+        }
++        attachedContainer.watch(hbe);
 +
 +        return attachedContainer;
 +    }
@@ -339,27 +341,27 @@ index fef616d7b92454a721f7a14941b62a8963080cc5..620196fbf068961eb6aef145c96c8a55
 +        if (isValidContainer(container)) {
 +            this.knownContainers |= type; // set
 +        } else if ((this.knownContainers & type) != 0) {
-+            this.knownContainers ^= type; // unset
++            this.knownContainers &= ~type; // unset
 +        }
 +    }
 +
-+    private static boolean isValidContainer(@Nullable final Container container) {
++    private static boolean isValidContainer(final @Nullable Container container) {
 +        return container != null && !container.sakura$isRemoved();
 +    }
 +    // Sakura end - optimise hopper ticking
  
      public HopperBlockEntity(final BlockPos worldPosition, final BlockState blockState) {
          super(BlockEntityTypes.HOPPER, worldPosition, blockState);
-@@ -81,7 +194,7 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
+@@ -81,7 +196,7 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
      @Override
      protected void loadAdditional(final ValueInput input) {
          super.loadAdditional(input);
 -        this.items = NonNullList.withSize(this.getContainerSize(), ItemStack.EMPTY);
-+        this.items = me.samsuik.sakura.container.SlotCountingItemList.withSize(this.getContainerSize(), ItemStack.EMPTY); // Sakura - optimise hopper ticking
++        this.items = me.samsuik.sakura.utils.collections.SlotCountingItemList.withSize(this.getContainerSize(), ItemStack.EMPTY); // Sakura - optimise hopper ticking
          if (!this.tryLoadLootTable(input)) {
              ContainerHelper.loadAllItems(input, this.items);
          }
-@@ -150,32 +263,15 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
+@@ -150,32 +265,15 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
      private static int getFullState(final HopperBlockEntity hopper) {
          hopper.unpackLootTable(null);
  
@@ -400,7 +402,7 @@ index fef616d7b92454a721f7a14941b62a8963080cc5..620196fbf068961eb6aef145c96c8a55
      }
      // Paper end - Perf: Optimize Hoppers
  
-@@ -202,6 +298,12 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
+@@ -202,6 +300,12 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
                  setChanged(level, pos, state);
                  return true;
              }
@@ -413,7 +415,7 @@ index fef616d7b92454a721f7a14941b62a8963080cc5..620196fbf068961eb6aef145c96c8a55
          }
  
          return false;
-@@ -418,7 +520,7 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
+@@ -410,7 +514,7 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
      // Paper end - Perf: Optimize Hoppers
  
      private static boolean ejectItems(final Level level, final BlockPos blockPos, final HopperBlockEntity self) {
@@ -422,7 +424,7 @@ index fef616d7b92454a721f7a14941b62a8963080cc5..620196fbf068961eb6aef145c96c8a55
          if (container == null) {
              return false;
          }
-@@ -478,7 +580,7 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
+@@ -502,7 +606,7 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
      public static boolean suckInItems(final Level level, final Hopper hopper) {
          BlockPos blockPos = BlockPos.containing(hopper.getLevelX(), hopper.getLevelY() + 1.0, hopper.getLevelZ());
          BlockState blockState = level.getBlockState(blockPos);
@@ -431,12 +433,12 @@ index fef616d7b92454a721f7a14941b62a8963080cc5..620196fbf068961eb6aef145c96c8a55
          if (container != null) {
              Direction direction = Direction.DOWN;
              skipPullModeEventFire = skipHopperEvents; // Paper - Perf: Optimize Hoppers
-@@ -761,7 +863,7 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
+@@ -787,7 +891,7 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
  
      @Override
      protected void setItems(final NonNullList<ItemStack> items) {
 -        this.items = items;
-+        this.items = me.samsuik.sakura.container.SlotCountingItemList.copy(items); // Sakura - optimise hopper ticking
++        this.items = me.samsuik.sakura.utils.collections.SlotCountingItemList.copy(items); // Sakura - optimise hopper ticking
      }
  
      public static void entityInside(final Level level, final BlockPos pos, final BlockState blockState, final Entity entity, final HopperBlockEntity hopper) {
@@ -456,10 +458,10 @@ index 28e3b73507b988f7234cbf29c4024c88180d0aef..152969a1ad4caa102e675565fd5f086c
 +    // Sakura end - optimise hopper ticking
  }
 diff --git a/net/minecraft/world/level/chunk/LevelChunk.java b/net/minecraft/world/level/chunk/LevelChunk.java
-index 14604eb0c888506c39de3623d4680791831eadd9..2723066cbf8501cc12d90158a66afd090346a5ed 100644
+index 67927273459af5fef8ba814cabdd22add0f8cb63..4e821baddf340ef4d36cb9c6bcc81090dfb1032a 100644
 --- a/net/minecraft/world/level/chunk/LevelChunk.java
 +++ b/net/minecraft/world/level/chunk/LevelChunk.java
-@@ -1003,6 +1003,13 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
+@@ -991,6 +991,13 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
              return this.blockEntity.typeHolder().getRegisteredName();
          }
  
@@ -473,7 +475,7 @@ index 14604eb0c888506c39de3623d4680791831eadd9..2723066cbf8501cc12d90158a66afd09
          @Override
          public String toString() {
              return "Level ticker for " + this.getType() + "@" + this.getPos();
-@@ -1051,6 +1058,13 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
+@@ -1039,6 +1046,13 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
              return this.ticker.getType();
          }
  

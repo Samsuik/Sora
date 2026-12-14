@@ -5,10 +5,10 @@ Subject: [PATCH] Protect scaffolding from creepers
 
 
 diff --git a/net/minecraft/world/level/ServerExplosion.java b/net/minecraft/world/level/ServerExplosion.java
-index 137d733277d3f87256b9c06973fa5ce747f10292..a602bc8be4bd69c0386ecc7a47fd23e7b37f09ea 100644
+index 167e774b5374a0cb49ff896ccd9b26cef864ccad..f2eb70eea349f29050f1c0498a3e426ca4ec1e64 100644
 --- a/net/minecraft/world/level/ServerExplosion.java
 +++ b/net/minecraft/world/level/ServerExplosion.java
-@@ -387,6 +387,11 @@ public class ServerExplosion implements Explosion {
+@@ -386,6 +386,11 @@ public class ServerExplosion implements Explosion {
                  return Optional.of(ZERO_RESISTANCE);
              }
              // Sakura end - allow explosions to destroy lava

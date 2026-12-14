@@ -5,10 +5,10 @@ Subject: [PATCH] Use maxEntityCollision limit for entity retrieval
 
 
 diff --git a/net/minecraft/world/entity/LivingEntity.java b/net/minecraft/world/entity/LivingEntity.java
-index be3db838731e40179340c739c2e2ed677af97681..dffc4cb034f5ada6bf1bbfd24d575e04537e99d4 100644
+index b75c6f8295d7e5c923a08b2f85b04252824833aa..d20596306e95f116f41bbbe6e06e946fd7d9531e 100644
 --- a/net/minecraft/world/entity/LivingEntity.java
 +++ b/net/minecraft/world/entity/LivingEntity.java
-@@ -4163,7 +4163,17 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+@@ -4173,7 +4173,21 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
              return;
          }
          // Paper end - don't run getEntities if we're not going to use its result
@@ -17,11 +17,15 @@ index be3db838731e40179340c739c2e2ed677af97681..dffc4cb034f5ada6bf1bbfd24d575e04
 +        //List<Entity> pushableEntities = this.level().getPushableEntities(this, this.getBoundingBox());
 +        final int limit = Math.max(maxCramming, maxEntityCollisions);
 +        final int search = limit * limit;
-+        final List<Entity> pushableEntities = new java.util.ArrayList<>(4);
++        final List<Entity> pushableEntities = new it.unimi.dsi.fastutil.objects.ObjectArrayList<>(4);
++
 +        this.level().getEntities(
 +            net.minecraft.world.level.entity.EntityTypeTest.forClass(Entity.class),
-+            this.getBoundingBox(), EntitySelector.pushableBy(this),
-+            pushableEntities, limit, search
++            this.getBoundingBox(),
++            EntitySelector.pushableBy(this),
++            pushableEntities,
++            limit,
++            search
 +        );
 +        // Sakura end - use maxEntityCollision limit for entity retrieval
          if (!pushableEntities.isEmpty()) {

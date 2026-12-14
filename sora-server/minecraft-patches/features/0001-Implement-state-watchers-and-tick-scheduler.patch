@@ -210,7 +210,7 @@ index 0000000000000000000000000000000000000000..bd989d3089581c012382e2d8796faa2c
 +}
 diff --git a/me/samsuik/sakura/scheduler/TickTask.java b/me/samsuik/sakura/scheduler/TickTask.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..f3d7e40cdb393f388e80bbed0d6b244c7ba89d00
+index 0000000000000000000000000000000000000000..d89bfc5ca4d538942d918568f9e18de84a49831e
 --- /dev/null
 +++ b/me/samsuik/sakura/scheduler/TickTask.java
 @@ -0,0 +1,13 @@
@@ -222,7 +222,7 @@ index 0000000000000000000000000000000000000000..f3d7e40cdb393f388e80bbed0d6b244c
 +@NullMarked
 +public interface TickTask {
 +    static TickTask wrap(final Runnable task) {
-+        return (tick, level) -> task.run();
++        return (_, _) -> task.run();
 +    }
 +
 +    void run(final long tick, final ServerLevel level);
@@ -317,7 +317,7 @@ index 0000000000000000000000000000000000000000..59133e8538c0de588b349b1b680d5223
 +}
 diff --git a/me/samsuik/sakura/tracking/block_change/BlockFilter.java b/me/samsuik/sakura/tracking/block_change/BlockFilter.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..27c6be86d09efc8d1ebc888d3a331b1b29ecd8ea
+index 0000000000000000000000000000000000000000..a1753aacfe89367700f9943760e4e049efb5c48b
 --- /dev/null
 +++ b/me/samsuik/sakura/tracking/block_change/BlockFilter.java
 @@ -0,0 +1,39 @@
@@ -333,11 +333,11 @@ index 0000000000000000000000000000000000000000..27c6be86d09efc8d1ebc888d3a331b1b
 +
 +@NullMarked
 +public interface BlockFilter {
-+    BlockFilter ANY = (level, pos, newBlock, oldBlock) -> true;
++    BlockFilter ANY = (_, _, _, _) -> true;
 +
-+    BlockFilter BLOCK_TYPE = (level, pos, newBlock, oldBlock) -> !oldBlock.is(newBlock.getBlock());
++    BlockFilter BLOCK_TYPE = (_, _, newBlock, oldBlock) -> !oldBlock.is(newBlock.getBlock());
 +
-+    BlockFilter MOVING_BLOCK = (level, pos, newBlock, oldBlock) -> newBlock.is(Blocks.MOVING_PISTON);
++    BlockFilter MOVING_BLOCK = (_, _, newBlock, _) -> newBlock.is(Blocks.MOVING_PISTON);
 +
 +    BlockFilter COLLISION = (level, pos, newBlock, oldBlock) -> {
 +        if (oldBlock.is(newBlock.getBlock())) {
@@ -470,7 +470,7 @@ index 0000000000000000000000000000000000000000..d97c73c95b7e4a61bd4b10453453f456
 +}
 diff --git a/me/samsuik/sakura/tracking/block_change/ChunkBlockStateWatcher.java b/me/samsuik/sakura/tracking/block_change/ChunkBlockStateWatcher.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..8fc91ad65c00c2ff53f7837773c21b94f1c552f8
+index 0000000000000000000000000000000000000000..e24545929c1766a7daaaec3758bd592ac1dc59e3
 --- /dev/null
 +++ b/me/samsuik/sakura/tracking/block_change/ChunkBlockStateWatcher.java
 @@ -0,0 +1,52 @@
@@ -513,7 +513,7 @@ index 0000000000000000000000000000000000000000..8fc91ad65c00c2ff53f7837773c21b94
 +
 +    public void startListening(final ListeningToPositions listener) {
 +        for (final BlockPos pos : listener.positions()) {
-+            this.positionListeners.computeIfAbsent(pos, p -> new CopyOnWriteArrayList<>()).add(listener);
++            this.positionListeners.computeIfAbsent(pos, _ -> new CopyOnWriteArrayList<>()).add(listener);
 +        }
 +    }
 +
@@ -662,10 +662,10 @@ index 0000000000000000000000000000000000000000..4a5505733d7e1da90f6267286009d8cd
 +}
 diff --git a/me/samsuik/sakura/tracking/watchers/AnyChangeWatcher.java b/me/samsuik/sakura/tracking/watchers/AnyChangeWatcher.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..bc4e0de39d3df4bd6ef0dbc21252973a0500b7cd
+index 0000000000000000000000000000000000000000..ef0bdac9938338c3fd0cf2f8039b9d4153a1c290
 --- /dev/null
 +++ b/me/samsuik/sakura/tracking/watchers/AnyChangeWatcher.java
-@@ -0,0 +1,27 @@
+@@ -0,0 +1,33 @@
 +package me.samsuik.sakura.tracking.watchers;
 +
 +import me.samsuik.sakura.tracking.ChangeListener;
@@ -687,6 +687,12 @@ index 0000000000000000000000000000000000000000..bc4e0de39d3df4bd6ef0dbc21252973a
 +        this.changed = true;
 +    }
 +
++    @Override
++    public void removed(final T watchable) {
++        this.watchable.unwatch(this);
++        this.changed = true;
++    }
++
 +    public boolean hasChanged() {
 +        final boolean hasChanges = this.changed;
 +        this.changed = false;
@@ -695,10 +701,10 @@ index 0000000000000000000000000000000000000000..bc4e0de39d3df4bd6ef0dbc21252973a
 +}
 diff --git a/me/samsuik/sakura/tracking/watchers/AttributeValueWatcher.java b/me/samsuik/sakura/tracking/watchers/AttributeValueWatcher.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..a5fa2dd230319dca30ba0e23b725d8ece4e979ae
+index 0000000000000000000000000000000000000000..fc3bbf153907fbc0b6b5eb8f43f79a9e3cd23587
 --- /dev/null
 +++ b/me/samsuik/sakura/tracking/watchers/AttributeValueWatcher.java
-@@ -0,0 +1,47 @@
+@@ -0,0 +1,59 @@
 +package me.samsuik.sakura.tracking.watchers;
 +
 +import me.samsuik.sakura.tracking.ChangeListener;
@@ -727,6 +733,14 @@ index 0000000000000000000000000000000000000000..a5fa2dd230319dca30ba0e23b725d8ec
 +        this.changed = true;
 +    }
 +
++    @Override
++    public void removed(final AttributeInstance watchable) {
++        if (this.instance != null) {
++            this.instance.unwatch(this);
++            this.changed = true;
++        }
++    }
++
 +    public double getValue() {
 +        if (!this.changed) {
 +            return this.value;
@@ -735,6 +749,10 @@ index 0000000000000000000000000000000000000000..a5fa2dd230319dca30ba0e23b725d8ec
 +        final AttributeInstance instance = this.attributes.getInstance(this.holder);
 +        if (instance == null) {
 +            return this.attributes.supplyDefaultValue(this.holder);
++        }
++
++        if (this.instance != null) {
++            this.instance.unwatch(this);
 +        }
 +
 +        this.instance = instance;
@@ -747,10 +765,10 @@ index 0000000000000000000000000000000000000000..a5fa2dd230319dca30ba0e23b725d8ec
 +    }
 +}
 diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
-index 7f483ffd0dc4079cacfe247db0faf8109c4f23ac..9b7c174f43933b0c632bf365bf5a9530ce3b60f6 100644
+index 69d0d6aee8c04caa86e82ddc0bc9ac3965e48996..3207ac34b531138fa53ea0dfb6ecda021fda1665 100644
 --- a/net/minecraft/server/MinecraftServer.java
 +++ b/net/minecraft/server/MinecraftServer.java
-@@ -1915,6 +1915,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -1874,6 +1874,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
              profiler.pop();
              profiler.pop();
              level.explosionDensityCache.clear(); // Paper - Optimize explosions
@@ -759,10 +777,10 @@ index 7f483ffd0dc4079cacfe247db0faf8109c4f23ac..9b7c174f43933b0c632bf365bf5a9530
          this.isIteratingOverLevels = false; // Paper - Throw exception on world create while being ticked
  
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index b6c3298123e640ab278da9a64ff3f294e1d63298..1ee9a2e807fa165cfbb41a39b6ca5114e88521d8 100644
+index 193b473f5932b7e34310b82db8003d5468b562c8..1d4c06e4b62ae2389ee13e569d1927c5a0cda9c5 100644
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
-@@ -759,6 +759,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -780,6 +780,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
          this.chunkDataController = new ca.spottedleaf.moonrise.patches.chunk_system.io.datacontroller.ChunkDataController((ServerLevel)(Object)this, this.chunkTaskScheduler);
          // Paper end - rewrite chunk system
          this.getCraftServer().addWorld(this.getWorld()); // CraftBukkit
@@ -826,11 +844,11 @@ index 6e08d50794c4af4405f3e164a3fd46f376b3f78f..9b66f811be3171015c71f47b5d8e1cbb
  
      int getContainerSize();
 diff --git a/net/minecraft/world/entity/EntityEquipment.java b/net/minecraft/world/entity/EntityEquipment.java
-index 20041325ae77f16a5b77f5de7255788b52ebb3a5..3295903153a99f2d5e446b9b455aa63a3a955c5f 100644
+index 1aa888376784dfc9ddd9c4e2493031ff2a564b59..6dd6ca5830f7293c4770f0e44b75be5a6dca0b7d 100644
 --- a/net/minecraft/world/entity/EntityEquipment.java
 +++ b/net/minecraft/world/entity/EntityEquipment.java
-@@ -7,7 +7,7 @@ import java.util.Objects;
- import java.util.Map.Entry;
+@@ -8,7 +8,7 @@ import java.util.Map.Entry;
+ import net.minecraft.world.entity.item.ItemEntity;
  import net.minecraft.world.item.ItemStack;
  
 -public class EntityEquipment {
@@ -838,7 +856,7 @@ index 20041325ae77f16a5b77f5de7255788b52ebb3a5..3295903153a99f2d5e446b9b455aa63a
      public static final Codec<EntityEquipment> CODEC = Codec.unboundedMap(EquipmentSlot.CODEC, ItemStack.CODEC).xmap(items -> {
          EnumMap<EquipmentSlot, ItemStack> map = new EnumMap<>(EquipmentSlot.class);
          map.putAll((Map<? extends EquipmentSlot, ? extends ItemStack>)items);
-@@ -19,6 +19,24 @@ public class EntityEquipment {
+@@ -20,6 +20,24 @@ public class EntityEquipment {
      });
      private final EnumMap<EquipmentSlot, ItemStack> items;
  
@@ -863,7 +881,7 @@ index 20041325ae77f16a5b77f5de7255788b52ebb3a5..3295903153a99f2d5e446b9b455aa63a
      private EntityEquipment(final EnumMap<EquipmentSlot, ItemStack> items) {
          this.items = items;
      }
-@@ -28,7 +46,11 @@ public class EntityEquipment {
+@@ -29,7 +47,11 @@ public class EntityEquipment {
      }
  
      public ItemStack set(final EquipmentSlot slot, final ItemStack itemStack) {
@@ -876,7 +894,7 @@ index 20041325ae77f16a5b77f5de7255788b52ebb3a5..3295903153a99f2d5e446b9b455aa63a
      }
  
      public ItemStack get(final EquipmentSlot slot) {
-@@ -57,6 +79,7 @@ public class EntityEquipment {
+@@ -58,6 +80,7 @@ public class EntityEquipment {
      public void setAll(final EntityEquipment equipment) {
          this.items.clear();
          this.items.putAll(equipment.items);
@@ -884,7 +902,7 @@ index 20041325ae77f16a5b77f5de7255788b52ebb3a5..3295903153a99f2d5e446b9b455aa63a
      }
  
      public void dropAll(final LivingEntity dropper) {
-@@ -69,6 +92,7 @@ public class EntityEquipment {
+@@ -73,6 +96,7 @@ public class EntityEquipment {
  
      public void clear() {
          this.items.replaceAll((s, v) -> ItemStack.EMPTY);
@@ -893,7 +911,7 @@ index 20041325ae77f16a5b77f5de7255788b52ebb3a5..3295903153a99f2d5e446b9b455aa63a
  
      // Paper start - EntityDeathEvent
 diff --git a/net/minecraft/world/entity/ai/attributes/AttributeInstance.java b/net/minecraft/world/entity/ai/attributes/AttributeInstance.java
-index 82fb9b7092ee37bb4b46ad9a352df64821259ddc..4cdbb9795bc77c4323bf9417308a59eb6c9e6213 100644
+index c489b960985708b3aee4274c356beb950b872828..b162ff7ad91f8f4a92a2d28209530f5aee6254ee 100644
 --- a/net/minecraft/world/entity/ai/attributes/AttributeInstance.java
 +++ b/net/minecraft/world/entity/ai/attributes/AttributeInstance.java
 @@ -18,7 +18,7 @@ import net.minecraft.resources.Identifier;
@@ -903,7 +921,7 @@ index 82fb9b7092ee37bb4b46ad9a352df64821259ddc..4cdbb9795bc77c4323bf9417308a59eb
 -public class AttributeInstance {
 +public class AttributeInstance implements me.samsuik.sakura.tracking.Watchable<AttributeInstance> { // Sakura - implement state watchers and tick scheduler
      private final Holder<Attribute> attribute;
-     private final Map<AttributeModifier.Operation, Map<Identifier, AttributeModifier>> modifiersByOperation = Maps.newEnumMap(AttributeModifier.Operation.class);
+     private final Map<AttributeModifier.Operation, Map<Identifier, AttributeModifier>> modifiersByOperation = new EnumMap<>(AttributeModifier.Operation.class);
      private final Map<Identifier, AttributeModifier> modifierById = new Object2ObjectArrayMap<>();
 @@ -28,6 +28,20 @@ public class AttributeInstance {
      private double cachedValue;
@@ -952,10 +970,10 @@ index fe5f4f79e5a1b091d15fa3bfd876b831e493655c..94a6d196466efb753e0b2abf55620a59
          // Purpur start - Ridables
          this(supplier, null);
 diff --git a/net/minecraft/world/entity/player/Inventory.java b/net/minecraft/world/entity/player/Inventory.java
-index cd7714dffcd7e7b6d96d18a97e65fd0914a739d1..7c2251c9502cf70d5d7794002fdc5565a7b9b0d6 100644
+index 59dc40b542b537ef08b06cf1209a2b9866358431..625dbd49464a4ded2810760be282b956f333f07f 100644
 --- a/net/minecraft/world/entity/player/Inventory.java
 +++ b/net/minecraft/world/entity/player/Inventory.java
-@@ -146,6 +146,7 @@ public class Inventory implements Container, Nameable {
+@@ -148,6 +148,7 @@ public class Inventory implements Container, Nameable {
              throw new IllegalArgumentException("Invalid selected slot");
          }
  
@@ -976,7 +994,7 @@ index e59787c1698e96df98ef4cf98d62b4a67c4e95dc..62ad0d316404fd80808a6cdcbf7413ed
      }
  
 diff --git a/net/minecraft/world/item/ItemStack.java b/net/minecraft/world/item/ItemStack.java
-index e16cfa941ee071c7ff10045a01a6583afde79c38..30eed64dbb93cf300c3225a8f2d393443a2467ba 100644
+index b5a82245fefe8bf50f7b1af1dacb6c52d449c187..22ca68e36c841a0fc5ccb27c0aa5625918cab546 100644
 --- a/net/minecraft/world/item/ItemStack.java
 +++ b/net/minecraft/world/item/ItemStack.java
 @@ -99,7 +99,7 @@ import org.apache.commons.lang3.mutable.MutableBoolean;
@@ -988,7 +1006,7 @@ index e16cfa941ee071c7ff10045a01a6583afde79c38..30eed64dbb93cf300c3225a8f2d39344
      private static final List<Component> OP_NBT_WARNING = List.of(
          Component.translatable("item.op_warning.line1").withStyle(ChatFormatting.RED, ChatFormatting.BOLD),
          Component.translatable("item.op_warning.line2").withStyle(ChatFormatting.RED),
-@@ -265,6 +265,19 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
+@@ -269,6 +269,19 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
          return itemHolder.value().modifyBaseComponents(itemHolder.components());
      }
      // Sakura end - modify data components
@@ -1008,7 +1026,7 @@ index e16cfa941ee071c7ff10045a01a6583afde79c38..30eed64dbb93cf300c3225a8f2d39344
  
      public ItemStack(final ItemLike item, final int count) {
          this(item.asItem().builtInRegistryHolder(), count);
-@@ -1006,11 +1019,16 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
+@@ -1029,11 +1042,16 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
      // CraftBukkit start
      public void restorePatch(DataComponentPatch datacomponentpatch) {
          this.components.restorePatch(datacomponentpatch);
@@ -1026,7 +1044,7 @@ index e16cfa941ee071c7ff10045a01a6583afde79c38..30eed64dbb93cf300c3225a8f2d39344
      }
  
      public <T> @Nullable T set(final TypedDataComponent<T> value) {
-@@ -1031,7 +1049,11 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
+@@ -1054,7 +1072,11 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
      }
  
      public <T> @Nullable T remove(final DataComponentType<? extends T> type) {
@@ -1039,7 +1057,7 @@ index e16cfa941ee071c7ff10045a01a6583afde79c38..30eed64dbb93cf300c3225a8f2d39344
      }
  
      public void applyComponentsAndValidate(final DataComponentPatch patch) {
-@@ -1356,6 +1378,7 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
+@@ -1373,6 +1395,7 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
  
      public void setCount(final int count) {
          this.count = count;
@@ -1048,11 +1066,11 @@ index e16cfa941ee071c7ff10045a01a6583afde79c38..30eed64dbb93cf300c3225a8f2d39344
  
      public void limitSize(final int maxStackSize) {
 diff --git a/net/minecraft/world/level/Level.java b/net/minecraft/world/level/Level.java
-index 4537fa5b0b369c9f255654184b7f40ba2f6b6c39..986c54037ffa9829ea6c457aae102725fc627158 100644
+index c1b4add337b54b115610961dbca6c3110895e7a4..4fe88238b3843ad27d7ef9af60e5439816ec917d 100644
 --- a/net/minecraft/world/level/Level.java
 +++ b/net/minecraft/world/level/Level.java
-@@ -879,6 +879,15 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
-         return chunk != null ? chunk.getNoiseBiome(x, y, z) : this.getUncachedNoiseBiome(x, y, z);
+@@ -870,6 +870,15 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+         return chunk != null ? chunk.getBiome(x, y, z) : this.getUncachedBiome(x, y, z);
      }
      // Paper end - optimise random ticking
 +    // Sakura start - implement state watchers and tick scheduler
@@ -1067,21 +1085,21 @@ index 4537fa5b0b369c9f255654184b7f40ba2f6b6c39..986c54037ffa9829ea6c457aae102725
  
      protected Level(
          final WritableLevelData levelData,
-@@ -1139,6 +1148,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+@@ -1142,6 +1151,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
              return false;
          }
  
 +        this.blockStateRevisionCounter.incrementAndGet(); // Sakura - implement state watchers and tick scheduler
-         LevelChunk chunk = this.getChunkAt(pos);
-         Block block = blockState.getBlock();
-         // CraftBukkit start - capture blockstates
+         BlockState newState = this.getBlockState(pos);
+         /* // CraftBukkit
+         if (newState == blockState) {
 diff --git a/net/minecraft/world/level/block/ChestBlock.java b/net/minecraft/world/level/block/ChestBlock.java
-index 9e403e00bce4271be82245bc18d26dbe34fc8427..18c02cecd54e768940c429dce0d5e89922e86ae4 100644
+index 3c7b0c948c66474740fea4e70a0c99ce63ffbf24..9a8cf90253e080e4b3a3edcffd881cb3e58093e7 100644
 --- a/net/minecraft/world/level/block/ChestBlock.java
 +++ b/net/minecraft/world/level/block/ChestBlock.java
-@@ -140,6 +140,15 @@ public class ChestBlock extends AbstractChestBlock<ChestBlockEntity> implements
-         return CODEC;
-     }
+@@ -126,6 +126,15 @@ public class ChestBlock extends AbstractChestBlock<ChestBlockEntity> implements
+         }
+     };
  
 +    // Sakura start - implement state watchers and tick scheduler
 +    private void changedBlockState(final LevelReader level, final BlockPos pos) {
@@ -1095,7 +1113,7 @@ index 9e403e00bce4271be82245bc18d26dbe34fc8427..18c02cecd54e768940c429dce0d5e899
      protected ChestBlock(
          final Supplier<BlockEntityType<? extends ChestBlockEntity>> blockEntityType,
          final SoundEvent openSound,
-@@ -182,9 +191,11 @@ public class ChestBlock extends AbstractChestBlock<ChestBlockEntity> implements
+@@ -168,9 +177,11 @@ public class ChestBlock extends AbstractChestBlock<ChestBlockEntity> implements
                  && neighbourType != ChestType.SINGLE
                  && state.getValue(FACING) == neighbourState.getValue(FACING)
                  && getConnectedDirection(neighbourState) == directionToNeighbour.getOpposite()) {
@@ -1108,10 +1126,10 @@ index 9e403e00bce4271be82245bc18d26dbe34fc8427..18c02cecd54e768940c429dce0d5e899
          }
  
 diff --git a/net/minecraft/world/level/block/entity/BaseContainerBlockEntity.java b/net/minecraft/world/level/block/entity/BaseContainerBlockEntity.java
-index 0e594121b60aa5a01b5bbe94b80350f2fc698b1a..c611dfd3904f3029256fb07302f0aacb752c8ded 100644
+index c2f8479eef826efca3ed2993973b2cfc2c51ed00..35a0ce78e3b8646a1a132948673608b11c5a2640 100644
 --- a/net/minecraft/world/level/block/entity/BaseContainerBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/BaseContainerBlockEntity.java
-@@ -30,6 +30,42 @@ public abstract class BaseContainerBlockEntity extends BlockEntity implements Co
+@@ -36,6 +36,42 @@ public abstract class BaseContainerBlockEntity extends BlockEntity implements Co
      public LockCode lockKey = LockCode.NO_LOCK;
      public @Nullable Component name;
  
@@ -1155,11 +1173,11 @@ index 0e594121b60aa5a01b5bbe94b80350f2fc698b1a..c611dfd3904f3029256fb07302f0aacb
          super(type, worldPosition, blockState);
      }
 diff --git a/net/minecraft/world/level/chunk/LevelChunk.java b/net/minecraft/world/level/chunk/LevelChunk.java
-index 681563230061212afa7994c8eb16c068754db5dd..14604eb0c888506c39de3623d4680791831eadd9 100644
+index b53a41d40b987ae43dc625d43bb851f57c526ae7..67927273459af5fef8ba814cabdd22add0f8cb63 100644
 --- a/net/minecraft/world/level/chunk/LevelChunk.java
 +++ b/net/minecraft/world/level/chunk/LevelChunk.java
-@@ -135,6 +135,13 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
-         return this.getBlockStateFinal(x, y, z);
+@@ -138,6 +138,13 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
+         return this.getFluidState(x, y, z);
      }
      // Paper end - get block chunk optimisation
 +    // Sakura start - implement state watchers and tick scheduler
@@ -1172,15 +1190,15 @@ index 681563230061212afa7994c8eb16c068754db5dd..14604eb0c888506c39de3623d4680791
  
      public LevelChunk(final Level level, final ChunkPos pos) {
          this(level, pos, UpgradeData.EMPTY, new LevelChunkTicks<>(), new LevelChunkTicks<>(), 0L, null, null, null);
-@@ -172,6 +179,7 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
-         this.debug = !empty && this.level.isDebug();
+@@ -174,6 +181,7 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
+         final boolean empty = ((Object)this instanceof EmptyLevelChunk);
          this.defaultBlockState = empty ? VOID_AIR_BLOCKSTATE : AIR_BLOCKSTATE;
          // Paper end - get block chunk optimisation
 +        this.blockStateWatcher.load(this); // Sakura - implement state watchers and tick scheduler
      }
  
      public LevelChunk(final ServerLevel level, final ProtoChunk protoChunk, final LevelChunk.@Nullable PostLoadProcessor postLoad) {
-@@ -424,6 +432,7 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
+@@ -414,6 +422,7 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource, ca.spot
              return null;
          }
  

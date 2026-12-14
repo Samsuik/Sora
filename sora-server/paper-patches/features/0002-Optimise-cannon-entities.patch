@@ -47,10 +47,10 @@ index a4212e9b0df55580b60666bc306d812d6f9531ba..81587d65631ac627f84cdab8e0b24435
                  }
              });
 diff --git a/src/main/java/org/bukkit/craftbukkit/entity/CraftEntity.java b/src/main/java/org/bukkit/craftbukkit/entity/CraftEntity.java
-index a33bc4323727d6c727ecb059097c4ba342a52227..7fbb17fbbb91bae01e131401c0b96a8c4c842524 100644
+index 927bd94b436db385e6e133b02cfb7693fbf0fa21..8ac54a43818ce9004c72d0baaf3bd6cbb4d10c58 100644
 --- a/src/main/java/org/bukkit/craftbukkit/entity/CraftEntity.java
 +++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftEntity.java
-@@ -206,7 +206,7 @@ public abstract class CraftEntity implements org.bukkit.entity.Entity {
+@@ -222,7 +222,7 @@ public abstract class CraftEntity implements org.bukkit.entity.Entity {
  
      @Override
      public Location getLocation() {
@@ -59,7 +59,7 @@ index a33bc4323727d6c727ecb059097c4ba342a52227..7fbb17fbbb91bae01e131401c0b96a8c
      }
  
      @Override
-@@ -225,7 +225,7 @@ public abstract class CraftEntity implements org.bukkit.entity.Entity {
+@@ -241,7 +241,7 @@ public abstract class CraftEntity implements org.bukkit.entity.Entity {
  
      @Override
      public Vector getVelocity() {

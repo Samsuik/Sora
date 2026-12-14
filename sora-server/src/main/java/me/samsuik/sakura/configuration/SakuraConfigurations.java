@@ -2,14 +2,11 @@ package me.samsuik.sakura.configuration;
 
 import com.google.common.collect.Table;
 import io.leangen.geantyref.TypeToken;
-import io.papermc.paper.configuration.ConfigurationPart;
-import io.papermc.paper.configuration.Configurations;
-import io.papermc.paper.configuration.NestedSetting;
-import io.papermc.paper.configuration.PaperConfigurations;
+import io.papermc.paper.configuration.*;
 import io.papermc.paper.configuration.mapping.InnerClassFieldDiscoverer;
-import io.papermc.paper.configuration.serializer.StringRepresentableSerializer;
-import io.papermc.paper.configuration.serializer.collection.TableSerializer;
+import io.papermc.paper.configuration.serializer.*;
 import io.papermc.paper.configuration.serializer.collection.map.FastutilMapSerializer;
+import io.papermc.paper.configuration.serializer.collection.TableSerializer;
 import io.papermc.paper.configuration.serializer.registry.RegistryHolderSerializer;
 import io.papermc.paper.configuration.serializer.registry.RegistryValueSerializer;
 import it.unimi.dsi.fastutil.objects.Reference2IntMap;
@@ -21,21 +18,23 @@ import me.samsuik.sakura.configuration.transformation.ConfigurationTransformatio
 import me.samsuik.sakura.mechanics.MinecraftMechanicsTarget;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.dedicated.DedicatedServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
+import net.minecraft.world.level.levelgen.feature.Feature;
 import org.checkerframework.checker.nullness.qual.Nullable;
+import org.geysermc.configurate.yaml.YamlConfigurationLoader;
 import org.jspecify.annotations.NullMarked;
 import org.spongepowered.configurate.ConfigurateException;
 import org.spongepowered.configurate.ConfigurationNode;
 import org.spongepowered.configurate.ConfigurationOptions;
 import org.spongepowered.configurate.objectmapping.FieldDiscoverer;
 import org.spongepowered.configurate.objectmapping.ObjectMapper;
-import org.spongepowered.configurate.yaml.YamlConfigurationLoader;
 
 import java.io.IOException;
 import java.lang.reflect.Type;
@@ -91,8 +90,8 @@ public final class SakuraConfigurations extends Configurations<GlobalConfigurati
     }
 
     @Override
-    protected ObjectMapper.Factory.Builder createGlobalObjectMapperFactoryBuilder() {
-        return defaultGlobalFactoryBuilder(super.createGlobalObjectMapperFactoryBuilder());
+    protected ObjectMapper.Factory.Builder createGlobalObjectMapperFactoryBuilder(final ContextMap contextMap) {
+        return defaultGlobalFactoryBuilder(super.createGlobalObjectMapperFactoryBuilder(contextMap));
     }
 
     private static ObjectMapper.Factory.Builder defaultGlobalFactoryBuilder(final ObjectMapper.Factory.Builder builder) {
@@ -100,8 +99,8 @@ public final class SakuraConfigurations extends Configurations<GlobalConfigurati
     }
 
     @Override
-    protected YamlConfigurationLoader.Builder createGlobalLoaderBuilder(final RegistryAccess registryAccess) {
-        return super.createGlobalLoaderBuilder(registryAccess)
+    protected YamlConfigurationLoader.Builder createGlobalLoaderBuilder(final ContextMap contextMap) {
+        return super.createGlobalLoaderBuilder(contextMap)
             .defaultOptions(SakuraConfigurations::defaultGlobalOptions);
     }
 
@@ -110,8 +109,8 @@ public final class SakuraConfigurations extends Configurations<GlobalConfigurati
     }
 
     @Override
-    public GlobalConfiguration initializeGlobalConfiguration(final RegistryAccess registryAccess) throws ConfigurateException {
-        GlobalConfiguration configuration = super.initializeGlobalConfiguration(registryAccess);
+    public GlobalConfiguration initializeGlobalConfiguration(final DedicatedServer server) throws ConfigurateException {
+        GlobalConfiguration configuration = super.initializeGlobalConfiguration(server);
         GlobalConfiguration.set(configuration);
         return configuration;
     }
@@ -127,7 +126,7 @@ public final class SakuraConfigurations extends Configurations<GlobalConfigurati
         final Map<Class<?>, Object> overrides = Map.of(
             WorldConfiguration.class, createWorldConfigInstance(contextMap)
         );
-        return InnerClassFieldDiscoverer.create(overrides, defaultFieldProcessors());
+        return InnerClassFieldDiscoverer.create(overrides, defaultFieldProcessors(), (_, _) -> true);
     }
 
     private static WorldConfiguration createWorldConfigInstance(final ContextMap contextMap) {
@@ -149,7 +148,7 @@ public final class SakuraConfigurations extends Configurations<GlobalConfigurati
                     .register(new RegistryValueSerializer<>(new TypeToken<EntityType<?>>() {}, access, Registries.ENTITY_TYPE, true))
                     .register(new RegistryValueSerializer<>(Item.class, access, Registries.ITEM, true))
                     .register(new RegistryValueSerializer<>(Block.class, access, Registries.BLOCK, true))
-                    .register(new RegistryHolderSerializer<>(new TypeToken<ConfiguredFeature<?, ?>>() {}, access, Registries.CONFIGURED_FEATURE, false))
+                    .register(new RegistryHolderSerializer<>(new TypeToken<Feature>() {}, access, Registries.FEATURE, false))
                 )
             );
     }
@@ -160,7 +159,7 @@ public final class SakuraConfigurations extends Configurations<GlobalConfigurati
     }
 
     @Override
-    protected void applyGlobalConfigTransformations(final ConfigurationNode node) throws ConfigurateException {
+    protected void applyGlobalConfigTransformations(final ContextMap contextMap, final ConfigurationNode node) throws ConfigurateException {
         ConfigurationTransformations.globalTransformations(node);
     }
 
@@ -189,28 +188,24 @@ public final class SakuraConfigurations extends Configurations<GlobalConfigurati
         return WorldConfiguration.CURRENT_VERSION;
     }
 
-    public void reloadConfigs(final MinecraftServer server) {
+    public void reloadConfigs(final DedicatedServer server) {
         try {
-            this.initializeGlobalConfiguration(server.registryAccess(), reloader(this.globalConfigClass, GlobalConfiguration.get()));
+            this.initializeGlobalConfiguration(this.createGlobalContextMap(server).build(), reloader(this.globalConfigClass, GlobalConfiguration.get()));
             this.initializeWorldDefaultsConfiguration(server.registryAccess());
             for (final ServerLevel level : server.getAllLevels()) {
-                this.createWorldConfig(createWorldContextMap(level, server), reloader(this.worldConfigClass, level.sakuraConfig()));
+                this.createWorldConfig(createWorldContextMap(server, level.dimension()), reloader(this.worldConfigClass, level.sakuraConfig()));
             }
         } catch (Exception ex) {
             throw new RuntimeException("Could not reload sakura configuration files", ex);
         }
     }
 
-    private static ContextMap createWorldContextMap(final ServerLevel level, final MinecraftServer server) {
-        return createWorldContextMap(server.storageSource.getDimensionPath(level.dimension()), level.dimension().identifier(), level.registryAccess());
-    }
-
-    public static ContextMap createWorldContextMap(final Path worldPath, final Identifier worldIdentifier, final RegistryAccess registryAccess) {
+    public static ContextMap createWorldContextMap(final MinecraftServer server, final ResourceKey<Level> dimension) {
         return ContextMap.builder()
-            .put(WORLD_DIRECTORY, worldPath)
-            .put(WORLD_KEY, worldIdentifier)
-            .put(REGISTRY_ACCESS, registryAccess)
-            .build();
+                .put(WORLD_DIRECTORY, server.storageSource.getDimensionPath(dimension))
+                .put(WORLD_KEY, dimension.identifier())
+                .put(REGISTRY_ACCESS, server.registryAccess())
+                .build();
     }
 
     public static SakuraConfigurations setup(final Path configDir) {

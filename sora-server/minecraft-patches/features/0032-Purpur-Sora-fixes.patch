@@ -5,10 +5,10 @@ Subject: [PATCH] Purpur Sora fixes
 
 
 diff --git a/net/minecraft/world/entity/monster/Creeper.java b/net/minecraft/world/entity/monster/Creeper.java
-index 4470c6056aa530f7a55abc53f97edcea4a7f6578..ead1b28f9d2469cfae7b9d1e4a35ecad78158d93 100644
+index 5cfad2bf935d4893ded32ad6afc7f22f46f2bd01..8a377e993e4353ccc8fbc1321b707510de13c21b 100644
 --- a/net/minecraft/world/entity/monster/Creeper.java
 +++ b/net/minecraft/world/entity/monster/Creeper.java
-@@ -378,7 +378,7 @@ public class Creeper extends Monster {
+@@ -379,7 +379,7 @@ public class Creeper extends Monster {
              // This can be abused to blow up watered blocks.
              // This is fixed by adding a slight offset to the explosion position.
              final double explosionY = this.getY() + 1.0e-5;
@@ -18,23 +18,23 @@ index 4470c6056aa530f7a55abc53f97edcea4a7f6578..ead1b28f9d2469cfae7b9d1e4a35ecad
              this.spawnLingeringCloud();
              this.triggerOnDeathMobEffects(level, Entity.RemovalReason.KILLED);
 diff --git a/net/minecraft/world/item/BucketItem.java b/net/minecraft/world/item/BucketItem.java
-index 3a2db42cd471d220c73b04fd4aa62d3cefecd7da..c79fa7df138102196b1160ebd3272301ae200acb 100644
+index a3800037729408c65c051a27fccd1c99a0947e5f..3fe3dfb64b0e523d85064306052cd87e88be896d 100644
 --- a/net/minecraft/world/item/BucketItem.java
 +++ b/net/minecraft/world/item/BucketItem.java
-@@ -165,7 +165,7 @@ public class BucketItem extends Item implements DispensibleContainerItem {
-                 return hitResult != null && this.emptyContents(user, level, hitResult.getBlockPos().relative(hitResult.getDirection()), null, direction, clicked, itemStack, hand); // CraftBukkit
-             }
- 
--            if (!level.sakuraConfig().environment.allowWaterInTheNether && level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, pos) && this.content.is(FluidTags.WATER)) { // Sakura - allow water in the nether
-+            if ((level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, pos) || (level.isNether() && !level.sakuraConfig().environment.allowWaterInTheNether) || (level.isTheEnd() && !org.purpurmc.purpur.PurpurConfig.allowWaterPlacementInTheEnd)) && this.content.is(FluidTags.WATER)) { // Sakura - allow water in the nether // Purpur - Add allow water in end world option
-                 int x = pos.getX();
-                 int y = pos.getY();
-                 int z = pos.getZ();
+@@ -163,7 +163,7 @@ public class BucketItem extends Item implements DispensibleContainerItem {
+                     itemLeftInHandAfterPlayerBucketEmptyEvent = event.getItemStack() != null ? event.getItemStack().equals(org.bukkit.inventory.ItemStack.of(org.bukkit.Material.BUCKET)) ? null : org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItemStack()) : ItemStack.EMPTY; // Paper - Fix PlayerBucketEmptyEvent result itemstack
+                 }
+                 // CraftBukkit end
+-                if (!level.sakuraConfig().environment.allowWaterInTheNether && level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, pos) && this.content == Fluids.WATER) { // Sakura - allow water in the nether
++                if ((!level.sakuraConfig().environment.allowWaterInTheNether && level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, pos) || (level.isTheEnd() && !org.purpurmc.purpur.PurpurConfig.allowWaterPlacementInTheEnd)) && this.content == Fluids.WATER) { // Sakura - allow water in the nether // Purpur - Add allow water in end world option
+                     if (level.isInValidBounds(pos)) {
+                         int x = pos.getX();
+                         int y = pos.getY();
 diff --git a/net/minecraft/world/level/block/IceBlock.java b/net/minecraft/world/level/block/IceBlock.java
-index 152ceb75b3ecca0915be6d2ce85f177bec4c2b6c..3a0886ef8cd27630e8e7ba6bf1b17ae897aed5f8 100644
+index 41544ae17bc51398e5d42055761b3e0d118d94d2..d2e2343da41512f18907fd418317fa1a1eff1943 100644
 --- a/net/minecraft/world/level/block/IceBlock.java
 +++ b/net/minecraft/world/level/block/IceBlock.java
-@@ -49,7 +49,7 @@ public class IceBlock extends HalfTransparentBlock {
+@@ -50,7 +50,7 @@ public class IceBlock extends HalfTransparentBlock {
      public void afterDestroy(Level level, BlockPos pos, ItemStack destroyedWith) {
          // Paper end - Improve Block#breakNaturally API
          if (!EnchantmentHelper.hasTag(destroyedWith, EnchantmentTags.PREVENTS_ICE_MELTING)) {

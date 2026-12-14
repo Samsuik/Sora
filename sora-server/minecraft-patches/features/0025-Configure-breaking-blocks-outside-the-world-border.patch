@@ -5,7 +5,7 @@ Subject: [PATCH] Configure breaking blocks outside the world border
 
 
 diff --git a/net/minecraft/world/level/ServerExplosion.java b/net/minecraft/world/level/ServerExplosion.java
-index a602bc8be4bd69c0386ecc7a47fd23e7b37f09ea..7c46a95663233da97cb956bf6eea0d6dd8dc93af 100644
+index f2eb70eea349f29050f1c0498a3e426ca4ec1e64..953fab9dbf8dd9969d7abc54a13af7f612e261f1 100644
 --- a/net/minecraft/world/level/ServerExplosion.java
 +++ b/net/minecraft/world/level/ServerExplosion.java
 @@ -532,6 +532,12 @@ public class ServerExplosion implements Explosion {

@@ -5,10 +5,10 @@ Subject: [PATCH] Configurable left shooting and adjusting limits
 
 
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index 5cf7bd089460aaf59ade9f9a64b28eadcc544158..0187f77efa390b27817edb1adb01f7fd743ed159 100644
+index ce6a1bffe3ae9910778745b3afb97f524f5881cb..1429a2c1cf5c9e9fa1736ba5034c6d2353ea5982 100644
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
-@@ -183,6 +183,47 @@ public abstract class Entity
+@@ -185,6 +185,47 @@ public abstract class Entity
          return Math.max(x, z) >= this.travelDistanceLimit;
      }
      // Sakura end - entity travel distance limits
@@ -56,7 +56,7 @@ index 5cf7bd089460aaf59ade9f9a64b28eadcc544158..0187f77efa390b27817edb1adb01f7fd
  
      // Paper start - Share random for entities to make them more random
      public static RandomSource SHARED_RANDOM = new RandomRandomSource();
-@@ -1792,6 +1833,7 @@ public abstract class Entity
+@@ -1812,6 +1853,7 @@ public abstract class Entity
          }
  
          if (xSmaller && z != 0.0) {
@@ -64,7 +64,7 @@ index 5cf7bd089460aaf59ade9f9a64b28eadcc544158..0187f77efa390b27817edb1adb01f7fd
              z = this.scanZ(currentBox, z, collisionsVoxel, collisionsBB);
              if (z != 0.0) {
                  currentBox = ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.offsetZ(currentBox, z);
-@@ -1799,6 +1841,11 @@ public abstract class Entity
+@@ -1819,6 +1861,11 @@ public abstract class Entity
          }
  
          if (x != 0.0) {
@@ -77,14 +77,14 @@ index 5cf7bd089460aaf59ade9f9a64b28eadcc544158..0187f77efa390b27817edb1adb01f7fd
              if (x != 0.0) {
                  currentBox = ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.offsetX(currentBox, x);
 diff --git a/net/minecraft/world/entity/item/FallingBlockEntity.java b/net/minecraft/world/entity/item/FallingBlockEntity.java
-index 5aae285787a775445cc67021c3c0dc86cddc29df..e86a30a196589d2d696d8374fb8b2021d0e647c7 100644
+index c9bbe2f5275d04dccc0411c6cd52ffedf8c62712..6bd8310eb371dc84a43a9d9d125760a4e432f233 100644
 --- a/net/minecraft/world/entity/item/FallingBlockEntity.java
 +++ b/net/minecraft/world/entity/item/FallingBlockEntity.java
-@@ -278,6 +278,7 @@ public class FallingBlockEntity extends Entity implements me.samsuik.sakura.enti
-             // Sakura end - configure server mechanics
-             this.time++;
-             this.applyGravity();
+@@ -299,6 +299,7 @@ public class FallingBlockEntity extends Entity implements me.samsuik.sakura.enti
+             if (effectsBeforeMovement) {
+                 this.applyEffectsFromBlocks();
+             }
 +            this.limitLeftShooting(); // Sakura - configurable left shooting and adjusting limits
              this.move(MoverType.SELF, this.getDeltaMovement());
-             this.applyEffectsFromBlocks();
-             // Paper start - Configurable falling blocks height nerf
+             if (!effectsBeforeMovement) {
+                 this.applyEffectsFromBlocks();

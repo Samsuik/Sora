@@ -5,7 +5,7 @@ Subject: [PATCH] copy EntityList implementation to BasicEntityList
 
 
 diff --git a/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/ChunkEntitySlices.java b/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/ChunkEntitySlices.java
-index 5db28a841fc00366cb3934945b665325a8ead896..10fe562b1d87dc476a39578a8bb0472d1c04884b 100644
+index 6ff622b6b1b79f7519cdc4d6257ba222789ff75b..09571445f762f03676e44d7e64578b42eb536aa3 100644
 --- a/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/ChunkEntitySlices.java
 +++ b/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/ChunkEntitySlices.java
 @@ -431,6 +431,13 @@ public final class ChunkEntitySlices {

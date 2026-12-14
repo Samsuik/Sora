@@ -1,12 +1,12 @@
 --- a/src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java
 +++ b/src/main/java/org/bukkit/craftbukkit/event/CraftEventFactory.java
-@@ -989,6 +_,12 @@
+@@ -1000,6 +_,12 @@
          victim.expToDrop = event.getDroppedExp();
  
          Runnable dropAll = () -> {
 +            // Sakura start - mobs insert items into hoppers on death
 +            if (level.sakuraConfig().entity.insertItemsIntoHoppersOnDeath) {
-+                me.samsuik.sakura.container.InsertItemsIntoHoppers.onMobDeath(level, entity.getHandle(), drops);
++                me.samsuik.sakura.utils.HopperHelper.insertItemsOnDeath(level, entity.getHandle(), drops);
 +            }
 +            // Sakura end - mobs insert items into hoppers on death
 +

@@ -5,7 +5,7 @@ Subject: [PATCH] Load Chunks on Movement
 
 
 diff --git a/ca/spottedleaf/moonrise/patches/collisions/CollisionUtil.java b/ca/spottedleaf/moonrise/patches/collisions/CollisionUtil.java
-index ea7d73c9e02329f86a931078528f4d1b3e459376..cbc89218e747c3383390866831625e606f736ff8 100644
+index c8e66d630b239a5bc5e886192ecf2c8da714a9bc..410c8974d837a4741127287c6bc91c038f52d52f 100644
 --- a/ca/spottedleaf/moonrise/patches/collisions/CollisionUtil.java
 +++ b/ca/spottedleaf/moonrise/patches/collisions/CollisionUtil.java
 @@ -1904,6 +1904,7 @@ public final class CollisionUtil {
@@ -62,10 +62,10 @@ index fed2a68bf1a9e9a169c0235e129346b9b624170b..b4361dd056b9b8cc94d39e681206081b
      private static TicketType register(final String name, final long timeout, final @TicketType.Flags int flags) {
          return Registry.register(BuiltInRegistries.TICKET_TYPE, name, new TicketType(timeout, flags));
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index c3d14115f550405451ffc5a0383520bdd3e903cf..2c2b7e8230b9f8b4f2360c1c02fe917fc2cf80fc 100644
+index cf06e5dfd62e7c2fb4723a2baa3cbf3a829a7d32..9a09cb1758e8118b2aac59717ab440f92a01d2e5 100644
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
-@@ -573,6 +573,19 @@ public abstract class Entity
+@@ -602,6 +602,19 @@ public abstract class Entity
          return this.mechanicsTarget;
      }
      // Sakura end - configure server mechanics
@@ -83,9 +83,9 @@ index c3d14115f550405451ffc5a0383520bdd3e903cf..2c2b7e8230b9f8b4f2360c1c02fe917f
 +    }
 +    // Sakura end - load chunks on movement
  
-     // Purpur start - Add canSaveToDisk to Entity
-     public boolean canSaveToDisk() {
-@@ -1791,7 +1804,7 @@ public abstract class Entity
+     public Entity(final EntityType<?> type, final Level level) {
+         this.type = type;
+@@ -1811,7 +1824,7 @@ public abstract class Entity
              collisionBox,
              collisionsVoxel,
              collisionsBB,
@@ -94,7 +94,7 @@ index c3d14115f550405451ffc5a0383520bdd3e903cf..2c2b7e8230b9f8b4f2360c1c02fe917f
              null
          );
  
-@@ -1875,7 +1888,7 @@ public abstract class Entity
+@@ -1900,7 +1913,7 @@ public abstract class Entity
  
          ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.getCollisionsForBlocksOrWorldBorder(
              this.level, (Entity)(Object)this, initialCollisionBox, potentialCollisionsVoxel, potentialCollisionsBB,
@@ -103,7 +103,7 @@ index c3d14115f550405451ffc5a0383520bdd3e903cf..2c2b7e8230b9f8b4f2360c1c02fe917f
          );
          potentialCollisionsBB.addAll(entityAABBs);
          final Vec3 collided = ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.performCollisions(movement, currentBox, potentialCollisionsVoxel, potentialCollisionsBB, this.mechanicsTarget); // Sakura - configure server mechanics
-@@ -5530,13 +5543,14 @@ public abstract class Entity
+@@ -5729,13 +5742,14 @@ public abstract class Entity
      @Override
      public boolean shouldBeSaved() {
          return (this.removalReason == null || this.removalReason.shouldSave())
@@ -120,22 +120,22 @@ index c3d14115f550405451ffc5a0383520bdd3e903cf..2c2b7e8230b9f8b4f2360c1c02fe917f
  
      public boolean mayInteract(final ServerLevel level, final BlockPos pos) {
 diff --git a/net/minecraft/world/entity/item/FallingBlockEntity.java b/net/minecraft/world/entity/item/FallingBlockEntity.java
-index 44e83e252d3755976ed9ccd2d9b83ba3de19175b..5aae285787a775445cc67021c3c0dc86cddc29df 100644
+index 63acbe85884efaf58ad585ae28312165bb4966da..c9bbe2f5275d04dccc0411c6cd52ffedf8c62712 100644
 --- a/net/minecraft/world/entity/item/FallingBlockEntity.java
 +++ b/net/minecraft/world/entity/item/FallingBlockEntity.java
-@@ -182,6 +182,7 @@ public class FallingBlockEntity extends Entity implements me.samsuik.sakura.enti
-         this.updateMechanicsTarget();
-         this.eyeHeight = this.mechanicsTarget().isLegacy() ? 0.49f : this.eyeHeight;
-         // Sakura end - configure server mechanics
+@@ -204,6 +204,7 @@ public class FallingBlockEntity extends Entity implements me.samsuik.sakura.enti
+         this.dropItem = level.sakuraConfig().cannons.sand.dropItems; // Sakura - configure falling blocks dropping items
+         this.cannonEntity = true; // Sakura - add cannon entity field
+         this.sakuraEntityController = level.sakuraEntityManager.createController(this); // Sakura - optimise cannon entities
 +        this.loadChunks = level.sakuraConfig().cannons.loadChunks; // Sakura - load chunks on movement
      }
  
      public FallingBlockEntity(final Level level, final double x, final double y, final double z, final BlockState blockState) {
 diff --git a/net/minecraft/world/entity/item/PrimedTnt.java b/net/minecraft/world/entity/item/PrimedTnt.java
-index 0fc859bb512315eb1cc412a9ab6558c6c9baf6b9..625a7cd9d0906d6951a7bef2f123fb91ca41a745 100644
+index da23834cd7d33f50b50c58393d527cc34455c510..3a7dc0af18f304c96a8d8e21028e1d95bb8288ab 100644
 --- a/net/minecraft/world/entity/item/PrimedTnt.java
 +++ b/net/minecraft/world/entity/item/PrimedTnt.java
-@@ -131,6 +131,7 @@ public class PrimedTnt extends Entity implements TraceableEntity, me.samsuik.sak
+@@ -162,6 +162,7 @@ public class PrimedTnt extends Entity implements TraceableEntity, me.samsuik.sak
          this.blocksBuilding = true;
          this.cannonEntity = true; // Sakura - add cannon entity field
          this.sakuraEntityController = level.sakuraEntityManager.createController(this); // Sakura - optimise cannon entities
@@ -144,13 +144,13 @@ index 0fc859bb512315eb1cc412a9ab6558c6c9baf6b9..625a7cd9d0906d6951a7bef2f123fb91
  
      public PrimedTnt(final Level level, final double x, final double y, final double z, final @Nullable LivingEntity owner) {
 diff --git a/net/minecraft/world/level/chunk/ChunkAccess.java b/net/minecraft/world/level/chunk/ChunkAccess.java
-index 28f703204afd834cd50335346ef065670d6b37ad..d652e16e394f6e314fba7cb194541b74d918fbb8 100644
+index 0277e9ed132fd4b2b83e9154366ddd61416ba8a9..a735e6944beaf0e8513f46f448f8f1205c1cef99 100644
 --- a/net/minecraft/world/level/chunk/ChunkAccess.java
 +++ b/net/minecraft/world/level/chunk/ChunkAccess.java
-@@ -134,6 +134,17 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeM
-     private final int minSection;
-     private final int maxSection;
-     // Paper end - get block chunk optimisation
+@@ -140,6 +140,17 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+     private final int maxSectionY;
+     private final int sectionsCount;
+     // Paper end - getblock optimisations - cache world height/sections
 +    // Sakura start - load chunks on movement
 +    private long lastMovementLoadTicket = 0;
 +

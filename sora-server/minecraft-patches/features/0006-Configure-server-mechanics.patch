@@ -5,7 +5,7 @@ Subject: [PATCH] Configure server mechanics
 
 
 diff --git a/ca/spottedleaf/moonrise/patches/collisions/CollisionUtil.java b/ca/spottedleaf/moonrise/patches/collisions/CollisionUtil.java
-index 15568f598b8c61cf92563b6a7f8cae526b84484e..ea7d73c9e02329f86a931078528f4d1b3e459376 100644
+index 11d4f2d5caba52b492b8e130faa4701f3980b0f1..c8e66d630b239a5bc5e886192ecf2c8da714a9bc 100644
 --- a/ca/spottedleaf/moonrise/patches/collisions/CollisionUtil.java
 +++ b/ca/spottedleaf/moonrise/patches/collisions/CollisionUtil.java
 @@ -1774,6 +1774,13 @@ public final class CollisionUtil {
@@ -87,7 +87,7 @@ index 15568f598b8c61cf92563b6a7f8cae526b84484e..ea7d73c9e02329f86a931078528f4d1b
                                                  continue;
                                              }
 diff --git a/me/samsuik/sakura/explosion/specialised/SpecialisedExplosion.java b/me/samsuik/sakura/explosion/specialised/SpecialisedExplosion.java
-index eac4d3fc6a028343529e3bc64c66aab1e6c921ef..ee52a0d5b4a0668e867eaa4202674fca0b498317 100644
+index 87dac006e4114b9b00a9a31a1600040443de3d87..a2e362759c89f189d6132fb9683122fd4dff1bc8 100644
 --- a/me/samsuik/sakura/explosion/specialised/SpecialisedExplosion.java
 +++ b/me/samsuik/sakura/explosion/specialised/SpecialisedExplosion.java
 @@ -11,6 +11,8 @@ import me.samsuik.sakura.entity.EntityState;
@@ -99,7 +99,7 @@ index eac4d3fc6a028343529e3bc64c66aab1e6c921ef..ee52a0d5b4a0668e867eaa4202674fca
  import me.samsuik.sakura.utils.AABBUtil;
  import net.minecraft.core.BlockPos;
  import net.minecraft.core.Direction;
-@@ -300,11 +302,19 @@ public abstract class SpecialisedExplosion<E extends Entity & SakuraEntity> exte
+@@ -322,11 +324,19 @@ public abstract class SpecialisedExplosion<E extends Entity & SakuraEntity> exte
          double distanceFromBottom = Math.sqrt(entity.distanceToSqr(explosionPos)) / radius;
          if (distanceFromBottom <= 1.0) {
              double x = entity.getX() - explosionPos.x;
@@ -121,7 +121,7 @@ index eac4d3fc6a028343529e3bc64c66aab1e6c921ef..ee52a0d5b4a0668e867eaa4202674fca
                  x /= distance;
                  y /= distance;
                  z /= distance;
-@@ -399,9 +409,10 @@ public abstract class SpecialisedExplosion<E extends Entity & SakuraEntity> exte
+@@ -421,9 +431,10 @@ public abstract class SpecialisedExplosion<E extends Entity & SakuraEntity> exte
          // For now, we only support skipping ray casts on the edges for block-like entities
          if (!level.sakuraConfig().cannons.explosion.reduceExposureRaycasts
              || obstruction != null
@@ -134,17 +134,19 @@ index eac4d3fc6a028343529e3bc64c66aab1e6c921ef..ee52a0d5b4a0668e867eaa4202674fca
  
          final CollisionUtil.LazyEntityCollisionContext context = new CollisionUtil.LazyEntityCollisionContext(entity);
 diff --git a/me/samsuik/sakura/explosion/specialised/TntExplosion.java b/me/samsuik/sakura/explosion/specialised/TntExplosion.java
-index 3242025d231b5e492f918c779a5dd2b3dbd906ad..edc8fbf37c7bfd67c3e09de83e5832b543167248 100644
+index 730927c3b394bd1ca2d45114ed8e639cae1e5909..b3549e69680aad0230f7396ace3f910272f0c946 100644
 --- a/me/samsuik/sakura/explosion/specialised/TntExplosion.java
 +++ b/me/samsuik/sakura/explosion/specialised/TntExplosion.java
-@@ -1,5 +1,6 @@
+@@ -1,5 +1,8 @@
  package me.samsuik.sakura.explosion.specialised;
  
++import me.samsuik.sakura.entity.EntityState;
++import me.samsuik.sakura.entity.SakuraEntityController;
 +import me.samsuik.sakura.mechanics.ExplosionBehaviour;
  import net.minecraft.server.level.ServerLevel;
  import net.minecraft.world.damagesource.DamageSource;
- import net.minecraft.world.entity.item.PrimedTnt;
-@@ -27,7 +28,7 @@ public final class TntExplosion extends SpecialisedExplosion<PrimedTnt> {
+ import net.minecraft.world.entity.EntityTypes;
+@@ -28,7 +31,7 @@ public final class TntExplosion extends SpecialisedExplosion<PrimedTnt> {
      protected Vec3 explosionPosition(final PrimedTnt explodingEntity) {
          return new Vec3(
              explodingEntity.getX(),
@@ -195,10 +197,10 @@ index 0000000000000000000000000000000000000000..f8d04ad994c3424bfcd6533ee5452d27
 +}
 diff --git a/me/samsuik/sakura/mechanics/EntityBehaviour.java b/me/samsuik/sakura/mechanics/EntityBehaviour.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..9421951a119c36b8d627e05d701e25482bef204a
+index 0000000000000000000000000000000000000000..704031e3c502dc88689e729b8ad17fc3dd1124f5
 --- /dev/null
 +++ b/me/samsuik/sakura/mechanics/EntityBehaviour.java
-@@ -0,0 +1,134 @@
+@@ -0,0 +1,159 @@
 +package me.samsuik.sakura.mechanics;
 +
 +import ca.spottedleaf.moonrise.patches.collisions.CollisionUtil;
@@ -208,13 +210,14 @@ index 0000000000000000000000000000000000000000..9421951a119c36b8d627e05d701e2548
 +import net.minecraft.tags.BlockTags;
 +import net.minecraft.world.entity.Entity;
 +import net.minecraft.world.entity.LivingEntity;
-+import net.minecraft.world.level.block.Block;
++import net.minecraft.world.level.ClipContext;
 +import net.minecraft.world.level.block.Blocks;
 +import net.minecraft.world.level.block.state.BlockState;
 +import net.minecraft.world.phys.AABB;
++import net.minecraft.world.phys.BlockHitResult;
++import net.minecraft.world.phys.HitResult;
 +import net.minecraft.world.phys.Vec3;
 +import net.minecraft.world.phys.shapes.VoxelShape;
-+import org.jetbrains.annotations.UnknownNullability;
 +import org.jspecify.annotations.NullMarked;
 +import org.jspecify.annotations.Nullable;
 +
@@ -222,12 +225,36 @@ index 0000000000000000000000000000000000000000..9421951a119c36b8d627e05d701e2548
 +
 +@NullMarked
 +public final class EntityBehaviour {
-+    public static void applyAirDrag(final Entity entity, final MinecraftMechanicsTarget mechanicsTarget) {
-+//        if (mechanicsTarget.between(MechanicVersion.v1_14, MechanicVersion.v26_2)) {
-+//            return 0.98;
-+//        }
-+//
-+//        return entity.;
++
++    public static void rayCastForFallDamageResettingBlocks(
++        final Entity entity,
++        final Vec3 pos,
++        final Vec3 movement,
++        final double movementLength,
++        final MinecraftMechanicsTarget mechanicsTarget
++    ) {
++        if (entity.fallDistance == 0.0 || movementLength < 1.0) {
++            return;
++        }
++
++        final Vec3 checkTo;
++        if (mechanicsTarget.atLeast(me.samsuik.sakura.mechanics.MechanicVersion.v1_21_9)) {
++            final double movementDist = Math.sqrt(movementLength);
++            final double checkDistance = Math.min(movementDist, 8.0);
++            final double checkX = (movement.x() / movementDist) * checkDistance;
++            final double checkY = (movement.y() / movementDist) * checkDistance;
++            final double checkZ = (movement.z() / movementDist) * checkDistance;
++
++            checkTo = pos.add(checkX, checkY, checkZ);
++        } else {
++            checkTo = pos.add(movement);
++        }
++
++        final BlockHitResult hitResult = entity.level()
++            .clip(new ClipContext(pos, checkTo, ClipContext.Block.COLLIDER, ClipContext.Fluid.WATER, entity));
++        if (hitResult.getType() != HitResult.Type.MISS) {
++            entity.resetFallDistance();
++        }
 +    }
 +
 +    public static void handleCollisions(
@@ -384,10 +411,10 @@ index 0000000000000000000000000000000000000000..3b6689f44d3e52ee266e64281fa14bcb
 +}
 diff --git a/me/samsuik/sakura/mechanics/FallingBlockBehaviour.java b/me/samsuik/sakura/mechanics/FallingBlockBehaviour.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..200032836081807dc2f5b398a1efdcf61d6b50b9
+index 0000000000000000000000000000000000000000..127670bb8ddf8671acaaa221064cfbcef8df2f49
 --- /dev/null
 +++ b/me/samsuik/sakura/mechanics/FallingBlockBehaviour.java
-@@ -0,0 +1,44 @@
+@@ -0,0 +1,45 @@
 +package me.samsuik.sakura.mechanics;
 +
 +import net.minecraft.core.BlockPos;
@@ -395,23 +422,25 @@ index 0000000000000000000000000000000000000000..200032836081807dc2f5b398a1efdcf6
 +import net.minecraft.world.entity.item.FallingBlockEntity;
 +import net.minecraft.world.level.Level;
 +import net.minecraft.world.level.block.Block;
-+import net.minecraft.world.level.block.Blocks;
 +import net.minecraft.world.level.block.FallingBlock;
 +import net.minecraft.world.level.block.state.BlockState;
++import org.bukkit.event.entity.EntityRemoveEvent;
 +import org.jspecify.annotations.NullMarked;
 +
 +@NullMarked
 +public final class FallingBlockBehaviour {
 +    public static boolean isAbleToStackOnBlock(final FallingBlockEntity fallingBlock, final MinecraftMechanicsTarget mechanicsTarget) {
-+        if (!mechanicsTarget.between(me.samsuik.sakura.mechanics.MechanicVersion.v1_9, me.samsuik.sakura.mechanics.MechanicVersion.v1_14)) {
++        if (!mechanicsTarget.between(MechanicVersion.v1_9, MechanicVersion.v1_14)) {
 +            return true;
 +        }
 +        // This is patched by default on Paper.
 +        if (mechanicsTarget.isPaperOrDerivative()) {
 +            return true;
 +        }
-+        // todo: Entity#getOnPos might be a good alternative to this
-+        final BlockPos blockPos = BlockPos.containing(fallingBlock.getX(), fallingBlock.getY() - 0.001f, fallingBlock.getZ());
++
++        final BlockPos blockPos = BlockPos.containing(
++            fallingBlock.getX(), fallingBlock.getY() - 0.001f, fallingBlock.getZ()
++        );
 +        final BlockState state = fallingBlock.level().getBlockState(blockPos);
 +        return !FallingBlock.isFree(state);
 +    }
@@ -421,23 +450,22 @@ index 0000000000000000000000000000000000000000..200032836081807dc2f5b398a1efdcf6
 +        final BlockPos blockPos = fallingBlock.blockPosition();
 +        final BlockState state = level.getBlockState(blockPos);
 +
-+        // todo: Do we need to call the event here? This event is already called in the fall method that spawns the falling block entity.
-+        if (state.is(block) && org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(fallingBlock, blockPos, Blocks.AIR.defaultBlockState())) {
++        if (state.is(block)) {
 +            level.removeBlock(blockPos, false);
 +        } else {
 +            if (state.is(block)) {
 +                ((ServerLevel) level).getChunkSource().blockChanged(blockPos);
 +            }
-+            fallingBlock.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.DESPAWN);
++            fallingBlock.discard(EntityRemoveEvent.Cause.DESPAWN);
 +        }
 +    }
 +}
 diff --git a/me/samsuik/sakura/mechanics/PistonBehaviour.java b/me/samsuik/sakura/mechanics/PistonBehaviour.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..f68eba06e7b8eb494e1273607bb5f421ece35175
+index 0000000000000000000000000000000000000000..3976a9cfd23480317abbcf1f184d06aae60dcc7a
 --- /dev/null
 +++ b/me/samsuik/sakura/mechanics/PistonBehaviour.java
-@@ -0,0 +1,153 @@
+@@ -0,0 +1,155 @@
 +package me.samsuik.sakura.mechanics;
 +
 +import net.minecraft.core.BlockPos;
@@ -447,6 +475,7 @@ index 0000000000000000000000000000000000000000..f68eba06e7b8eb494e1273607bb5f421
 +import net.minecraft.world.level.BlockGetter;
 +import net.minecraft.world.level.Level;
 +import net.minecraft.world.level.block.Blocks;
++import net.minecraft.world.level.block.piston.PistonMovingBlockEntity;
 +import net.minecraft.world.level.block.state.BlockState;
 +import net.minecraft.world.phys.AABB;
 +import net.minecraft.world.phys.Vec3;
@@ -521,9 +550,10 @@ index 0000000000000000000000000000000000000000..f68eba06e7b8eb494e1273607bb5f421
 +        final AABB movingBlockBox,
 +        final Direction direction,
 +        final float relativeProgress,
-+        final boolean pushingSlime
++        final boolean pushingSlime,
++        final PistonMovingBlockEntity self
 +    ) {
-+        for (final Entity entity : level.getEntities(null, movingBlockBox)) {
++        for (final Entity entity : self.getEntities(level, movingBlockBox, null)) {
 +            if (pushingSlime) {
 +                final Vec3 movement = entity.getDeltaMovement();
 +                double moveX = movement.x;
@@ -782,7 +812,7 @@ index 0000000000000000000000000000000000000000..1aace3ff185c39f08e8642d9c74b293c
 +}
 diff --git a/me/samsuik/sakura/mechanics/legacy/PandaRedstoneWireEvaluator.java b/me/samsuik/sakura/mechanics/legacy/PandaRedstoneWireEvaluator.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..4bd6ba8eebe611f2e43e071f32d457dcf393d2d9
+index 0000000000000000000000000000000000000000..656eb221e6ba3c2da786b92825b3f9a874b1edc1
 --- /dev/null
 +++ b/me/samsuik/sakura/mechanics/legacy/PandaRedstoneWireEvaluator.java
 @@ -0,0 +1,358 @@
@@ -856,7 +886,7 @@ index 0000000000000000000000000000000000000000..4bd6ba8eebe611f2e43e071f32d457dc
 +        SURROUNDING_BLOCKS_OFFSET = set.toArray(new Vec3i[0]);
 +    }
 +    
-+    public PandaRedstoneWireEvaluator(final RedStoneWireBlock wireBlock) {
++    public PandaRedstoneWireEvaluator(final RedstoneWireBlock wireBlock) {
 +        super(wireBlock);
 +    }
 +
@@ -920,7 +950,7 @@ index 0000000000000000000000000000000000000000..4bd6ba8eebe611f2e43e071f32d457dc
 +        while (!this.turnOff.isEmpty()) {
 +            final BlockPos pos = this.turnOff.poll();
 +            final BlockState state = level.getBlockState(pos);
-+            final int oldPower = state.getValue(RedStoneWireBlock.POWER);
++            final int oldPower = state.getValue(RedstoneWireBlock.POWER);
 +            final int blockPower = this.getBlockSignal(level, pos);
 +            final int wirePower = this.getIncomingWireSignal(level, pos);
 +            final int newPower = Math.max(blockPower, wirePower);
@@ -945,7 +975,7 @@ index 0000000000000000000000000000000000000000..4bd6ba8eebe611f2e43e071f32d457dc
 +        while (!this.turnOn.isEmpty()) {
 +            final BlockPos pos = this.turnOn.poll();
 +            final BlockState state = level.getBlockState(pos);
-+            final int oldPower = state.getValue(RedStoneWireBlock.POWER);
++            final int oldPower = state.getValue(RedstoneWireBlock.POWER);
 +            final int blockPower = this.getBlockSignal(level, pos);
 +            final int wirePower = this.getIncomingWireSignal(level, pos);
 +            int newPower = Math.max(blockPower, wirePower);
@@ -977,7 +1007,7 @@ index 0000000000000000000000000000000000000000..4bd6ba8eebe611f2e43e071f32d457dc
 +    private void addWireToList(final Level level, final BlockPos pos, final int otherPower) {
 +        final BlockState state = level.getBlockState(pos);
 +        if (state.is(this.wireBlock)) {
-+            final int power = state.getValue(RedStoneWireBlock.POWER);
++            final int power = state.getValue(RedstoneWireBlock.POWER);
 +            // Could get powered stronger by the neighbor?
 +            if (power < otherPower - 1 && !this.turnOn.contains(pos)) {
 +                // Mark for turn on check.
@@ -1005,7 +1035,7 @@ index 0000000000000000000000000000000000000000..4bd6ba8eebe611f2e43e071f32d457dc
 +        final BlockState state = level.getBlockState(pos);
 +        int ownPower = 0;
 +        if (state.is(this.wireBlock)) {
-+            ownPower = state.getValue(RedStoneWireBlock.POWER);
++            ownPower = state.getValue(RedstoneWireBlock.POWER);
 +        }
 +        // Check wires on the same layer first as they appear closer to the wire
 +        for (final Direction facingHorizontal : FACINGS_HORIZONTAL) {
@@ -1046,7 +1076,7 @@ index 0000000000000000000000000000000000000000..4bd6ba8eebe611f2e43e071f32d457dc
 +            // canConnectTo() is not the nicest solution here as it returns true for e.g. the front of a repeater
 +            // canBlockBePowereFromSide catches these cases
 +            final boolean flag = connectedSides.contains(facing.getOpposite()) || facing == Direction.DOWN;
-+            if (flag || (facing.getAxis().isHorizontal() && RedStoneWireBlock.shouldConnectTo(state, facing))) {
++            if (flag || (facing.getAxis().isHorizontal() && state.shouldRedstoneWireConnectTo(level, pos, facing))) {
 +                if (canBlockBePoweredFromSide(state, facing, true)) {
 +                    set.add(offsetPos);
 +                }
@@ -1106,7 +1136,7 @@ index 0000000000000000000000000000000000000000..4bd6ba8eebe611f2e43e071f32d457dc
 +        final Set<Direction> sidesToPower = new HashSet<>();
 +        final BlockState state = level.getBlockState(pos);
 +        for (final Direction direction : FACINGS_HORIZONTAL) {
-+            final RedstoneSide side = state.getValue(RedStoneWireBlock.PROPERTY_BY_DIRECTION.get(direction));
++            final RedstoneSide side = state.getValue(RedstoneWireBlock.PROPERTY_BY_DIRECTION.get(direction));
 +            if (side.isConnected()) {
 +                sidesToPower.add(direction);
 +            }
@@ -1139,7 +1169,7 @@ index 0000000000000000000000000000000000000000..4bd6ba8eebe611f2e43e071f32d457dc
 +     * @param power	Power it should get set to
 +     */
 +    private void setWireState(final Level level, final BlockPos pos, final BlockState state, final int power) {
-+        final BlockState newState = state.setValue(RedStoneWireBlock.POWER, power);
++        final BlockState newState = state.setValue(RedstoneWireBlock.POWER, power);
 +        level.setBlock(pos, newState, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
 +        this.updatedRedstoneWire.add(pos);
 +    }
@@ -1304,56 +1334,53 @@ index c86ff7140402b407e04f456b73f8f0586ce72a57..fe1294fa83e1a3c42cbbd762d531b18b
 +        scheduler.endless((tick, level) -> level.dispenseRelocationHandler.clear(), 0);
      }
  }
-diff --git a/net/minecraft/core/dispenser/DispenseItemBehavior.java b/net/minecraft/core/dispenser/DispenseItemBehavior.java
-index aa5bebc293a73468cadf7939fd0a64822953e452..e56377d52fb080c847d79e34bc36b946b3ef7c1f 100644
---- a/net/minecraft/core/dispenser/DispenseItemBehavior.java
-+++ b/net/minecraft/core/dispenser/DispenseItemBehavior.java
-@@ -375,6 +375,22 @@ public interface DispenseItemBehavior {
-                     }
-                 }
-                 // CraftBukkit end
-+                // Sakura start - configure server mechanics
-+                final me.samsuik.sakura.mechanics.MinecraftMechanicsTarget mechanicTarget = level.localConfig().at(target).mechanicsTarget;
-+                if (!mechanicTarget.isVanilla()
-+                    && mechanicTarget.before(me.samsuik.sakura.mechanics.MechanicVersion.v1_9)
-+                    && !mechanicTarget.isLegacy()) {
-+                    event.setVelocity(event.getVelocity().setY(event.getVelocity().getY() + 0.5));
-+                }
+diff --git a/net/minecraft/core/dispenser/SpawnTNTDispenseBehavior.java b/net/minecraft/core/dispenser/SpawnTNTDispenseBehavior.java
+index a6a2b1295038a3580ebee16b5421857345f72a37..25b2884735568bf6da6a25f58a892364714e7744 100644
+--- a/net/minecraft/core/dispenser/SpawnTNTDispenseBehavior.java
++++ b/net/minecraft/core/dispenser/SpawnTNTDispenseBehavior.java
+@@ -43,6 +43,23 @@ public class SpawnTNTDispenseBehavior implements DispenseBehavior {
+             if (source.behaviourLookup().changedDispenseBehaviour(dispensed, eventStack)) return DispenseResult.redispense(eventStack);
+         }
+         // CraftBukkit end
++        // Sakura start - configure server mechanics
++        // SANITY: BlockDispenseEvent#setVelocity is poorly named, it sets the entity position not the velocity.
++        final me.samsuik.sakura.mechanics.MinecraftMechanicsTarget mechanicTarget = level.localConfig().at(target).mechanicsTarget;
++        if (!mechanicTarget.isVanilla()
++            && mechanicTarget.before(me.samsuik.sakura.mechanics.MechanicVersion.v1_9)
++            && !mechanicTarget.isLegacy()) {
++            event.setVelocity(event.getVelocity().setY(event.getVelocity().getY() + 0.5));
++        }
 +
-+                if (mechanicTarget.isServerType(me.samsuik.sakura.mechanics.ServerType.SAKE)) {
-+                    final BlockPos originalSpawnPos = org.bukkit.craftbukkit.util.CraftVector.toBlockPos(event.getVelocity());
-+                    final BlockPos spawnPos = level.dispenseRelocationHandler.relocatePosition(originalSpawnPos, source.pos(), source.state());
-+                    final net.minecraft.world.phys.Vec3 centeredPos = net.minecraft.world.phys.Vec3.atBottomCenterOf(spawnPos);
++        if (mechanicTarget.isServerType(me.samsuik.sakura.mechanics.ServerType.SAKE)) {
++            final BlockPos originalSpawnPos = org.bukkit.craftbukkit.util.CraftVector.toBlockPos(event.getVelocity());
++            final BlockPos spawnPos = level.dispenseRelocationHandler.relocatePosition(originalSpawnPos, source.pos(), source.state());
++            final net.minecraft.world.phys.Vec3 centeredPos = net.minecraft.world.phys.Vec3.atBottomCenterOf(spawnPos);
 +
-+                    event.setVelocity(org.bukkit.craftbukkit.util.CraftVector.toBukkit(centeredPos));
-+                }
-+                // Sakura end - configure server mechanics
++            event.setVelocity(org.bukkit.craftbukkit.util.CraftVector.toBukkit(centeredPos));
++        }
++        // Sakura end - configure server mechanics
  
-                 PrimedTnt tnt = new PrimedTnt(level, event.getVelocity().getX(), event.getVelocity().getY(), event.getVelocity().getZ(), null); // CraftBukkit
-                 level.addFreshEntity(tnt);
+         PrimedTnt tnt = new PrimedTnt(level, event.getVelocity().getX(), event.getVelocity().getY(), event.getVelocity().getZ(), null); // CraftBukkit
+         level.addFreshEntity(tnt);
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index 86f5f75eaa5732aa708e27eced87840065cef0ee..6b9dbc9d14bf338ee392d4981801c95f39aa24a5 100644
+index 5ab9152343624b03106d0f38fad00b40acedaa54..5259e4fc76acab596ac305fcccdcb6788f3ca003 100644
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
-@@ -562,6 +562,17 @@ public abstract class Entity
+@@ -595,6 +595,13 @@ public abstract class Entity
          return this.deltaMovement;
      }
      // Sakura end - optimise cannon entities
 +    // Sakura start - configure server mechanics
-+    private me.samsuik.sakura.mechanics.MinecraftMechanicsTarget mechanicsTarget = me.samsuik.sakura.mechanics.MinecraftMechanicsTarget.latest();
-+
-+    public final void updateMechanicsTarget() {
-+        this.mechanicsTarget = this.level.localConfig().at(this.blockPosition).mechanicsTarget;
-+    }
++    protected me.samsuik.sakura.mechanics.MinecraftMechanicsTarget mechanicsTarget = me.samsuik.sakura.mechanics.MinecraftMechanicsTarget.latest();
 +
 +    public final me.samsuik.sakura.mechanics.MinecraftMechanicsTarget mechanicsTarget() {
 +        return this.mechanicsTarget;
 +    }
 +    // Sakura end - configure server mechanics
  
-     // Purpur start - Add canSaveToDisk to Entity
-     public boolean canSaveToDisk() {
-@@ -1142,7 +1153,7 @@ public abstract class Entity
+     public Entity(final EntityType<?> type, final Level level) {
+         this.type = type;
+@@ -1162,7 +1169,7 @@ public abstract class Entity
      }
  
      protected void checkSupportingBlock(final boolean onGround, final @Nullable Vec3 movement) {
@@ -1362,7 +1389,7 @@ index 86f5f75eaa5732aa708e27eced87840065cef0ee..6b9dbc9d14bf338ee392d4981801c95f
              AABB boundingBox = this.getBoundingBox();
              AABB testArea = new AABB(boundingBox.minX, boundingBox.minY - 1.0E-6, boundingBox.minZ, boundingBox.maxX, boundingBox.minY, boundingBox.maxZ);
              Optional<BlockPos> supportingBlock = this.level.findSupportingBlock(this, testArea);
-@@ -1196,7 +1207,10 @@ public abstract class Entity
+@@ -1223,7 +1230,10 @@ public abstract class Entity
              this.verticalCollisionBelow = false;
              this.minorHorizontalCollision = false;
          } else {
@@ -1374,7 +1401,7 @@ index 86f5f75eaa5732aa708e27eced87840065cef0ee..6b9dbc9d14bf338ee392d4981801c95f
                  delta = this.limitPistonMovement(delta);
                  // Paper start - EAR 2
                  this.activatedTick = Math.max(this.activatedTick, net.minecraft.server.MinecraftServer.currentTick + 20);
-@@ -1210,7 +1224,7 @@ public abstract class Entity
+@@ -1237,7 +1247,7 @@ public abstract class Entity
              ProfilerFiller profiler = Profiler.get();
              profiler.push("move");
              if (this.stuckSpeedMultiplier.lengthSqr() > 1.0E-7) {
@@ -1383,73 +1410,53 @@ index 86f5f75eaa5732aa708e27eced87840065cef0ee..6b9dbc9d14bf338ee392d4981801c95f
                      delta = delta.multiply(this.stuckSpeedMultiplier);
                  }
  
-@@ -1228,10 +1242,22 @@ public abstract class Entity
+@@ -1255,11 +1265,21 @@ public abstract class Entity
              delta = this.maybeBackOffFromEdge(delta, moverType);
              Vec3 movement = this.collide(delta);
              double movementLength = movement.lengthSqr();
 -            if (movementLength > 1.0E-7 || delta.lengthSqr() - movementLength < 1.0E-7) {
--                if (this.fallDistance != 0.0 && movementLength >= 1.0) {
--                    double checkDistance = Math.min(movement.length(), 8.0);
--                    Vec3 checkTo = this.position().add(movement.normalize().scale(checkDistance));
-+            // Sakura start - configure server mechanics
-+            if (me.samsuik.sakura.mechanics.EntityBehaviour.canMoveEntity(movementLength, movement, mechanicsTarget)) {
-+                if (this.fallDistance != 0.0 && movementLength >= 1.0 && mechanicsTarget.atLeast(me.samsuik.sakura.mechanics.MechanicVersion.v1_18_2)) {
-+                    final Vec3 checkTo;
-+                    if (mechanicsTarget.atLeast(me.samsuik.sakura.mechanics.MechanicVersion.v1_21_9)) {
-+                        final double movementDist = Math.sqrt(movementLength);
-+                        final double checkDistance = Math.min(movementDist, 8.0);
-+                        final double checkX = (movement.x() / movementDist) * checkDistance;
-+                        final double checkY = (movement.y() / movementDist) * checkDistance;
-+                        final double checkZ = (movement.z() / movementDist) * checkDistance;
-+
-+                        checkTo = this.position().add(checkX, checkY, checkZ);
-+                    } else {
-+                        checkTo = this.position().add(movement);
-+                    }
-+                    // Sakura end - configure server mechanics
-                     BlockHitResult hitResult = this.level()
-                         .clip(new ClipContext(this.position(), checkTo, ClipContext.Block.FALLDAMAGE_RESETTING, ClipContext.Fluid.WATER, this));
-                     if (hitResult.getType() != HitResult.Type.MISS) {
-@@ -1240,9 +1266,15 @@ public abstract class Entity
-                 }
- 
++            if (me.samsuik.sakura.mechanics.EntityBehaviour.canMoveEntity(movementLength, movement, mechanicsTarget)) { // Sakura - configure server mechanics
                  Vec3 pos = this.position();
 -                Vec3 newPosition = pos.add(movement);
 -                this.addMovementThisTick(new Entity.Movement(pos, newPosition, delta));
 -                this.setPos(newPosition);
 +                // Sakura start - configure server mechanics
++                if (mechanicsTarget.between(me.samsuik.sakura.mechanics.MechanicVersion.v1_18_2, me.samsuik.sakura.mechanics.MechanicVersion.v26_4)) {
++                    me.samsuik.sakura.mechanics.EntityBehaviour.rayCastForFallDamageResettingBlocks(this, pos, movement, movementLength, mechanicsTarget);
++                }
++
 +                if (mechanicsTarget.before(me.samsuik.sakura.mechanics.MechanicVersion.v1_21_6)) {
 +                    me.samsuik.sakura.mechanics.EntityBehaviour.changeEntityPosition(this, pos, movement, mechanicsTarget);
 +                } else {
-+                    Vec3 newPosition = pos.add(movement);
++                    final Vec3 newPosition = pos.add(movement);
 +                    this.addMovementThisTick(new Entity.Movement(pos, newPosition, delta));
 +                    this.setPos(newPosition);
 +                }
 +                // Sakura end - configure server mechanics
+                 this.recordMovement(moverType, movement);
              }
  
-             profiler.pop();
-@@ -1272,9 +1304,17 @@ public abstract class Entity
-             if (this.isRemoved()) {
-                 profiler.pop();
-             } else {
--                if (this.canSimulateMovement() && (movedVertically && this.verticalCollision || this.horizontalCollision)) {
--                    this.restituteMovementAfterCollisions(effectState, xCollision, zCollision, movement);
-+                // Sakura start - configure server mechanics
-+                if (mechanicsTarget.atLeast(me.samsuik.sakura.mechanics.MechanicVersion.v26_2)) {
-+                    if (this.canSimulateMovement() && (movedVertically && this.verticalCollision || this.horizontalCollision)) {
-+                        this.restituteMovementAfterCollisions(effectState, xCollision, zCollision, movement);
-+                    }
-+                } else {
-+                    me.samsuik.sakura.mechanics.EntityBehaviour.handleCollisions(
-+                        this, effectState, xCollision, zCollision, delta, movement, mechanicsTarget
-+                    );
-                 }
-+                // Sakura end - configure server mechanics
-                 // CraftBukkit start
-                 if (this.horizontalCollision && this.getBukkitEntity() instanceof org.bukkit.entity.Vehicle) {
-                     org.bukkit.entity.Vehicle vehicle = (org.bukkit.entity.Vehicle) this.getBukkitEntity();
-@@ -1427,7 +1467,7 @@ public abstract class Entity
+@@ -1283,9 +1303,17 @@ public abstract class Entity
+ 
+             BlockPos effectPos = this.getOnPosLegacy();
+             BlockState effectState = this.level().getBlockState(effectPos);
+-            if (this.canSimulateMovement() && (movedVertically && this.verticalCollision || this.horizontalCollision)) {
+-                this.restituteMovementAfterCollisions(effectState, xCollision, zCollision, movement);
++            // Sakura start - configure server mechanics
++            if (mechanicsTarget.atLeast(me.samsuik.sakura.mechanics.MechanicVersion.v26_2)) {
++                if (this.canSimulateMovement() && (movedVertically && this.verticalCollision || this.horizontalCollision)) {
++                    this.restituteMovementAfterCollisions(effectState, xCollision, zCollision, movement);
++                }
++            } else {
++                me.samsuik.sakura.mechanics.EntityBehaviour.handleCollisions(
++                    this, effectState, xCollision, zCollision, delta, movement, mechanicsTarget
++                );
+             }
++            // Sakura end - configure server mechanics
+ 
+             // CraftBukkit start
+             if (this.horizontalCollision && this.getBukkitEntity() instanceof org.bukkit.entity.Vehicle) {
+@@ -1446,7 +1474,7 @@ public abstract class Entity
          this.finalMovementsThisTick.clear();
          this.finalMovementsThisTick.addAll(this.movementThisTick);
          this.movementThisTick.clear();
@@ -1458,7 +1465,7 @@ index 86f5f75eaa5732aa708e27eced87840065cef0ee..6b9dbc9d14bf338ee392d4981801c95f
              this.finalMovementsThisTick.add(new Entity.Movement(this.oldPosition(), this.position()));
          } else if (this.finalMovementsThisTick.getLast().to.distanceToSqr(this.position()) > 9.9999994E-11F) {
              this.finalMovementsThisTick.add(new Entity.Movement(this.finalMovementsThisTick.getLast().to, this.position()));
-@@ -1709,7 +1749,7 @@ public abstract class Entity
+@@ -1741,7 +1769,7 @@ public abstract class Entity
          double y = movement.y;
          double z = movement.z;
  
@@ -1467,7 +1474,7 @@ index 86f5f75eaa5732aa708e27eced87840065cef0ee..6b9dbc9d14bf338ee392d4981801c95f
          if (y != 0.0) {
              y = this.scanY(currentBox, y, collisionsVoxel, collisionsBB);
              if (y != 0.0) {
-@@ -1838,7 +1878,7 @@ public abstract class Entity
+@@ -1875,7 +1903,7 @@ public abstract class Entity
              ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.COLLISION_FLAG_CHECK_BORDER, null
          );
          potentialCollisionsBB.addAll(entityAABBs);
@@ -1476,7 +1483,7 @@ index 86f5f75eaa5732aa708e27eced87840065cef0ee..6b9dbc9d14bf338ee392d4981801c95f
  
          final boolean collidedX = collided.x != movement.x;
          final boolean collidedY = collided.y != movement.y;
-@@ -1986,25 +2026,37 @@ public abstract class Entity
+@@ -2023,25 +2051,37 @@ public abstract class Entity
      private void checkInsideBlocks(final List<Entity.Movement> movements, final InsideBlockEffectApplier.StepBasedCollector effectCollector) {
          if (this.isAffectedByBlocks()) {
              LongSet visitedBlocks = this.visitedBlocks;
@@ -1519,7 +1526,7 @@ index 86f5f75eaa5732aa708e27eced87840065cef0ee..6b9dbc9d14bf338ee392d4981801c95f
                      this.checkInsideBlocks(movement.to(), movement.to(), effectCollector, visitedBlocks, 1);
                  }
              }
-@@ -2020,8 +2072,20 @@ public abstract class Entity
+@@ -2057,8 +2097,20 @@ public abstract class Entity
          final LongSet visitedBlocks,
          final int maxMovementIterations
      ) {
@@ -1542,7 +1549,7 @@ index 86f5f75eaa5732aa708e27eced87840065cef0ee..6b9dbc9d14bf338ee392d4981801c95f
          boolean debugEntityBlockIntersections = this.level instanceof ServerLevel serverLevel
              && serverLevel.getServer().debugSubscribers().hasAnySubscriberFor(DebugSubscriptions.ENTITY_BLOCK_INTERSECTIONS);
          AtomicInteger iterations = new AtomicInteger();
-@@ -2029,6 +2093,7 @@ public abstract class Entity
+@@ -2066,6 +2118,7 @@ public abstract class Entity
              from,
              to,
              deflatedBoundingBoxAtTarget,
@@ -1550,36 +1557,49 @@ index 86f5f75eaa5732aa708e27eced87840065cef0ee..6b9dbc9d14bf338ee392d4981801c95f
              (blockIntersection, iteration) -> {
                  if (!this.isAlive()) {
                      return false;
-@@ -2051,7 +2116,7 @@ public abstract class Entity
-                     boolean insideBlock = intersectShape == Shapes.block()
+@@ -2089,7 +2142,7 @@ public abstract class Entity
                          || this.collidedWithShapeMovingFrom(from, to, intersectShape.move(new Vec3(blockIntersection)).toAabbs());
-                     boolean insideFluid = this.collidedWithFluid(state.getFluidState(), blockIntersection, from, to);
+                     FluidState fluidState = state.getFluidState();
+                     boolean insideFluid = this.collidedWithFluid(fluidState, blockIntersection, from, to);
 -                    if ((insideBlock || insideFluid) && visitedBlocks.add(blockIntersection.asLong())) {
 +                    if (me.samsuik.sakura.mechanics.EntityBehaviour.canCheckInsideBlock(blockIntersection, insideBlock || insideFluid, visitedBlocks, mechanicsTarget)) { // Sakura - configure server mechanics
                          if (insideBlock) {
                              try {
                                  boolean isPrecise = movedFar || deflatedBoundingBoxAtTarget.intersects(blockIntersection);
 diff --git a/net/minecraft/world/entity/item/FallingBlockEntity.java b/net/minecraft/world/entity/item/FallingBlockEntity.java
-index c3ab6a065906cb1561bd4c804dfad4f5a765354a..e95bbaf2bda47c323bd42c12675c84369aa60e6b 100644
+index b0794724559f4b99f1d2444dde2bf708bed47382..6101af8c1cc9966ee024593742deac7c8a499792 100644
 --- a/net/minecraft/world/entity/item/FallingBlockEntity.java
 +++ b/net/minecraft/world/entity/item/FallingBlockEntity.java
-@@ -78,7 +78,7 @@ public class FallingBlockEntity extends Entity implements me.samsuik.sakura.enti
-     // Sakura start - falling block height parity api
+@@ -83,7 +83,7 @@ public class FallingBlockEntity extends Entity implements me.samsuik.sakura.enti
+ 
      @Override
      public double getEyeY() {
 -        return this.heightParity ? this.getY() : super.getEyeY();
-+        return this.heightParity && !this.mechanicsTarget().isLegacy() ? this.getY() : super.getEyeY(); // Sakura - configure server mechanics
++        return this.heightParity && !this.mechanicsTarget.isLegacy() ? this.getY() : super.getEyeY(); // Sakura - configure server mechanics
      }
-     // Sakura end - falling block height parity api
-     // Sakura start - falling block stacking restrictions
-@@ -159,6 +159,18 @@ public class FallingBlockEntity extends Entity implements me.samsuik.sakura.enti
+ 
+     private static boolean isFallingBlockInBounds(final Level level, final BlockPos pos) {
+@@ -121,6 +121,12 @@ public class FallingBlockEntity extends Entity implements me.samsuik.sakura.enti
+         if (this.heightLimit == Integer.MIN_VALUE) {
+             this.heightLimit = this.level().paperConfig().fixes.fallingBlockHeightNerf.or(Integer.MIN_VALUE);
+         }
++
++        // Sakura start - configure server mechanics
++        this.mechanicsTarget = config.mechanicsTarget;
++        this.eyeHeight = this.mechanicsTarget.isLegacy() ? 0.49f : this.eyeHeight;
++        this.floatingPointFix = this.floatingPointFix || this.mechanicsTarget.before(me.samsuik.sakura.mechanics.MechanicVersion.v1_17);
++        // Sakura end - configure server mechanics
+     }
+     // Sakura end - configure cannon mechanics
+     // Sakura start - optimise cannon entities
+@@ -180,6 +186,18 @@ public class FallingBlockEntity extends Entity implements me.samsuik.sakura.enti
          return this.sakura$collide(movement);
      }
      // Sakura end - optimise cannon entity movement
 +    // Sakura start - configure server mechanics
 +    @Override
 +    public double distanceToSqr(final Vec3 pos) {
-+        if (!this.mechanicsTarget().isLegacy()) {
++        if (!this.mechanicsTarget.isLegacy()) {
 +            return super.distanceToSqr(pos);
 +        }
 +        final double x = this.getX() - pos.x;
@@ -1591,18 +1611,7 @@ index c3ab6a065906cb1561bd4c804dfad4f5a765354a..e95bbaf2bda47c323bd42c12675c8436
  
      public FallingBlockEntity(final EntityType<? extends FallingBlockEntity> type, final Level level) {
          super(type, level);
-@@ -166,6 +178,10 @@ public class FallingBlockEntity extends Entity implements me.samsuik.sakura.enti
-         this.heightParity = level.sakuraConfig().cannons.mechanics.fallingBlockParity; // Sakura - configure cannon mechanics
-         this.cannonEntity = true; // Sakura - add cannon entity field
-         this.sakuraEntityController = level.sakuraEntityManager.createController(this); // Sakura - optimise cannon entities
-+        // Sakura start - configure server mechanics
-+        this.updateMechanicsTarget();
-+        this.eyeHeight = this.mechanicsTarget().isLegacy() ? 0.49f : this.eyeHeight;
-+        // Sakura end - configure server mechanics
-     }
- 
-     public FallingBlockEntity(final Level level, final double x, final double y, final double z, final BlockState blockState) {
-@@ -181,15 +197,26 @@ public class FallingBlockEntity extends Entity implements me.samsuik.sakura.enti
+@@ -201,11 +219,22 @@ public class FallingBlockEntity extends Entity implements me.samsuik.sakura.enti
      }
  
      public static FallingBlockEntity fall(final Level level, final BlockPos pos, final BlockState state) {
@@ -1614,46 +1623,53 @@ index c3ab6a065906cb1561bd4c804dfad4f5a765354a..e95bbaf2bda47c323bd42c12675c8436
 +        // Sakura end - configure server mechanics
 +
          FallingBlockEntity entity = new FallingBlockEntity(
-             level,
-             pos.getX() + 0.5,
--            pos.getY(),
-+            spawnY, // Sakura - configure server mechanics
-             pos.getZ() + 0.5,
-             state.hasProperty(BlockStateProperties.WATERLOGGED) ? state.setValue(BlockStateProperties.WATERLOGGED, false) : state
+-            level, pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, state.trySetValue(BlockStateProperties.WATERLOGGED, false)
++            level, pos.getX() + 0.5, spawnY, pos.getZ() + 0.5, state.trySetValue(BlockStateProperties.WATERLOGGED, false) // Sakura - configure server mechanics
          );
          if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(entity, pos, state.getFluidState().createLegacyBlock())) return entity; // CraftBukkit
--        level.setBlock(pos, state.getFluidState().createLegacyBlock(), Block.UPDATE_ALL);
+-        level.setBlockAndUpdate(pos, state.getFluidState().createLegacyBlock());
 +        // Sakura start - configure server mechanics
-+        if (entity.mechanicsTarget().atLeast(me.samsuik.sakura.mechanics.MechanicVersion.v1_18_2)) {
-+            level.setBlock(pos, state.getFluidState().createLegacyBlock(), Block.UPDATE_ALL);
++        if (entity.mechanicsTarget.atLeast(me.samsuik.sakura.mechanics.MechanicVersion.v1_18_2)) {
++            level.setBlockAndUpdate(pos, state.getFluidState().createLegacyBlock());
 +        }
 +        // Sakura end - configure server mechanics
          level.addFreshEntity(entity);
          return entity;
      }
-@@ -233,7 +260,7 @@ public class FallingBlockEntity extends Entity implements me.samsuik.sakura.enti
+@@ -249,7 +278,7 @@ public class FallingBlockEntity extends Entity implements me.samsuik.sakura.enti
  
      @Override
-     protected double getDefaultGravity() {
+     public double getDefaultGravity() {
 -        return 0.04;
-+        return this.mechanicsTarget().before(me.samsuik.sakura.mechanics.MechanicVersion.v1_14) ? 0.04f : 0.04; // Sakura - configure server mechanics
++        return this.mechanicsTarget.before(me.samsuik.sakura.mechanics.MechanicVersion.v1_14) ? 0.04f : 0.04; // Sakura - configure server mechanics
      }
  
      @Override
-@@ -242,6 +269,12 @@ public class FallingBlockEntity extends Entity implements me.samsuik.sakura.enti
+@@ -258,10 +287,22 @@ public class FallingBlockEntity extends Entity implements me.samsuik.sakura.enti
              this.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.DESPAWN); // CraftBukkit - add Bukkit remove cause
          } else {
              Block block = this.blockState.getBlock();
 +            // Sakura start - configure server mechanics
-+            final me.samsuik.sakura.mechanics.MinecraftMechanicsTarget mechanicsTarget = this.mechanicsTarget();
++            final me.samsuik.sakura.mechanics.MinecraftMechanicsTarget mechanicsTarget = this.mechanicsTarget;
 +            if (this.time == 0 && mechanicsTarget.before(me.samsuik.sakura.mechanics.MechanicVersion.v1_18_2)) {
 +                me.samsuik.sakura.mechanics.FallingBlockBehaviour.removeBlockOnFall(this, block);
 +            }
-+            // Sakura end - configure server mechanics
              this.time++;
              this.applyGravity();
++            final boolean effectsBeforeMovement = mechanicsTarget.isLegacy();
++            if (effectsBeforeMovement) {
++                this.applyEffectsFromBlocks();
++            }
              this.move(MoverType.SELF, this.getDeltaMovement());
-@@ -256,9 +289,14 @@ public class FallingBlockEntity extends Entity implements me.samsuik.sakura.enti
+-            this.applyEffectsFromBlocks();
++            if (!effectsBeforeMovement) {
++                this.applyEffectsFromBlocks();
++            }
++            // Sakura end - configure server mechanics
+             // Paper start - Configurable falling blocks height nerf
+             if (this.heightLimit != Integer.MIN_VALUE && this.getY() > this.heightLimit) { // Sakura - configure cannon mechanics
+                 if (this.dropItem && this.level() instanceof final ServerLevel serverLevel && serverLevel.getGameRules().get(GameRules.ENTITY_DROPS)) {
+@@ -272,6 +313,11 @@ public class FallingBlockEntity extends Entity implements me.samsuik.sakura.enti
              }
              // Paper end - Configurable falling blocks height nerf
              this.handlePortal();
@@ -1663,13 +1679,9 @@ index c3ab6a065906cb1561bd4c804dfad4f5a765354a..e95bbaf2bda47c323bd42c12675c8436
 +            }
 +            // Sakura end - configure server mechanics
              if (this.level() instanceof ServerLevel serverLevel && (this.isAlive() || this.forceTickAfterTeleportToDuplicate)) {
-                 // Sakura start - fix falling block floating point errors
--                BlockPos pos = serverLevel.sakuraConfig().cannons.mechanics.fallingBlockFloatingPointFix
-+                BlockPos pos = serverLevel.sakuraConfig().cannons.mechanics.fallingBlockFloatingPointFix || mechanicsTarget.before(me.samsuik.sakura.mechanics.MechanicVersion.v1_17) // Sakura - configure server mechanics
-                     ? this.patchedBlockPosition()
-                     : this.blockPosition();
-                 // Sakura end - fix falling block floating point errors
-@@ -288,8 +326,13 @@ public class FallingBlockEntity extends Entity implements me.samsuik.sakura.enti
+                 BlockPos pos = this.floatingPointFix ? this.patchedBlockPosition() : this.blockPosition(); // Sakura - fix falling block floating point errors
+                 boolean isConcrete = serverLevel.sakuraConfig().cannons.sand.concreteSolidifyInWater && this.blockState.getBlock() instanceof ConcretePowderBlock; // Sakura - configure concrete solidifying in water
+@@ -300,8 +346,13 @@ public class FallingBlockEntity extends Entity implements me.samsuik.sakura.enti
                      }
                  } else {
                      BlockState currentState = this.level().getBlockState(pos);
@@ -1685,7 +1697,7 @@ index c3ab6a065906cb1561bd4c804dfad4f5a765354a..e95bbaf2bda47c323bd42c12675c8436
                          if (!this.cancelDrop) {
                              boolean mayReplace = currentState.canBeReplaced(
                                  new DirectionalPlaceContext(this.level(), pos, Direction.DOWN, ItemStack.EMPTY, Direction.UP)
-@@ -359,7 +402,14 @@ public class FallingBlockEntity extends Entity implements me.samsuik.sakura.enti
+@@ -376,7 +427,14 @@ public class FallingBlockEntity extends Entity implements me.samsuik.sakura.enti
                  }
              }
  
@@ -1698,26 +1710,43 @@ index c3ab6a065906cb1561bd4c804dfad4f5a765354a..e95bbaf2bda47c323bd42c12675c8436
 +                this.setDeltaMovement(this.getDeltaMovement().scale(drag));
 +            }
 +            // Sakura end - configure server mechanics
+             this.setRequiresPrecisePosition(this.horizontalCollision || this.verticalCollision);
          }
      }
- 
 diff --git a/net/minecraft/world/entity/item/PrimedTnt.java b/net/minecraft/world/entity/item/PrimedTnt.java
-index 2c1486c7391e31b3ec139d45ec995b39e75557ee..2d99347eb7106665b80988680a025cd23daa4c6b 100644
+index 86f9484ad2b3bf669931e3b1331cedf49e202f69..46a2b6bf92402fd5e0c23752b4310f971aaf7351 100644
 --- a/net/minecraft/world/entity/item/PrimedTnt.java
 +++ b/net/minecraft/world/entity/item/PrimedTnt.java
-@@ -108,6 +108,23 @@ public class PrimedTnt extends Entity implements TraceableEntity, me.samsuik.sak
+@@ -83,6 +83,16 @@ public class PrimedTnt extends Entity implements TraceableEntity, me.samsuik.sak
+         if (this.heightLimit == Integer.MIN_VALUE) {
+             this.heightLimit = this.level().paperConfig().fixes.tntEntityHeightNerf.or(Integer.MIN_VALUE);
+         }
++
++        // Sakura start - configure server mechanics
++        this.mechanicsTarget = config.mechanicsTarget;
++
++        if (this.mechanicsTarget.isLegacy()) {
++            this.setDeltaMovement(this.getDeltaMovement().multiply(0.0, 1.0, 0.0));
++            this.eyeHeight = 0.49f;
++            this.pushedByFluid = false;
++        }
++        // Sakura end - configure server mechanics
+     }
+     // Sakura end - configure cannon mechanics
+     // Sakura start - optimise cannon entities
+@@ -129,6 +139,23 @@ public class PrimedTnt extends Entity implements TraceableEntity, me.samsuik.sak
          return this.sakura$collide(movement);
      }
      // Sakura end - optimise cannon entity movement
 +    // Sakura start - configure server mechanics
 +    @Override
 +    public final double getEyeY() {
-+        return this.mechanicsTarget().isLegacy() ? super.getEyeY() : this.getY();
++        return this.mechanicsTarget.isLegacy() ? super.getEyeY() : this.getY();
 +    }
 +
 +    @Override
 +    public final double distanceToSqr(final net.minecraft.world.phys.Vec3 pos) {
-+        if (!this.mechanicsTarget().isLegacy()) {
++        if (!this.mechanicsTarget.isLegacy()) {
 +            return super.distanceToSqr(pos);
 +        }
 +        final double x = this.getX() - pos.x;
@@ -1729,36 +1758,39 @@ index 2c1486c7391e31b3ec139d45ec995b39e75557ee..2d99347eb7106665b80988680a025cd2
  
      public PrimedTnt(final EntityType<? extends PrimedTnt> type, final Level level) {
          super(type, level);
-@@ -132,6 +149,13 @@ public class PrimedTnt extends Entity implements TraceableEntity, me.samsuik.sak
-             case Y -> this.setDeltaMovement(this.getDeltaMovement().multiply(0.0, 1.0, 0.0));
-         }
-         // Sakura end - configure cannon mechanics
+@@ -167,7 +194,7 @@ public class PrimedTnt extends Entity implements TraceableEntity, me.samsuik.sak
+ 
+     @Override
+     public double getDefaultGravity() {
+-        return 0.04;
++        return this.mechanicsTarget.before(me.samsuik.sakura.mechanics.MechanicVersion.v1_14) ? 0.04f : 0.04; // Sakura - configure server mechanics
+     }
+ 
+     @Override
+@@ -175,22 +202,42 @@ public class PrimedTnt extends Entity implements TraceableEntity, me.samsuik.sak
+         // Sakura - remove max tnt per tick
+         this.handlePortal();
+         this.applyGravity();
 +        // Sakura start - configure server mechanics
-+        this.updateMechanicsTarget();
-+        this.eyeHeight = this.mechanicsTarget().isLegacy() ? 0.49f : this.eyeHeight;
-+        if (this.mechanicsTarget().isLegacy()) {
-+            this.setDeltaMovement(this.getDeltaMovement().multiply(0.0, 1.0, 0.0));
++        final me.samsuik.sakura.mechanics.MinecraftMechanicsTarget mechanicsTarget = this.mechanicsTarget;
++        final boolean effectsBeforeMovement = mechanicsTarget.isLegacy();
++        if (effectsBeforeMovement) {
++            this.applyEffectsFromBlocks();
++        }
+         this.move(MoverType.SELF, this.getDeltaMovement());
+-        this.applyEffectsFromBlocks();
++        if (!effectsBeforeMovement) {
++            this.applyEffectsFromBlocks();
 +        }
 +        // Sakura end - configure server mechanics
-     }
- 
-     @Override
-@@ -152,7 +176,7 @@ public class PrimedTnt extends Entity implements TraceableEntity, me.samsuik.sak
- 
-     @Override
-     protected double getDefaultGravity() {
--        return 0.04;
-+        return this.mechanicsTarget().before(me.samsuik.sakura.mechanics.MechanicVersion.v1_14) ? 0.04f : 0.04; // Sakura - configure server mechanics
-     }
- 
-     @Override
-@@ -168,14 +192,26 @@ public class PrimedTnt extends Entity implements TraceableEntity, me.samsuik.sak
+         // Paper start - Configurable TNT height nerf
+         if (this.heightLimit != Integer.MIN_VALUE && this.getY() > this.heightLimit) { // Sakura - configure cannon mechanics
+             this.discard(EntityRemoveEvent.Cause.OUT_OF_WORLD);
              return;
          }
          // Paper end - Configurable TNT height nerf
 -        this.setDeltaMovement(this.getDeltaMovement().scale(this.getAirDrag()));
 +        // Sakura start - configure server mechanics
-+        final me.samsuik.sakura.mechanics.MinecraftMechanicsTarget mechanicsTarget = this.mechanicsTarget();
 +        if (mechanicsTarget.atLeast(me.samsuik.sakura.mechanics.MechanicVersion.v1_12)) {
 +            final double drag = mechanicsTarget.between(me.samsuik.sakura.mechanics.MechanicVersion.v1_14, me.samsuik.sakura.mechanics.MechanicVersion.v26_2)
 +                ? 0.98
@@ -1782,7 +1814,7 @@ index 2c1486c7391e31b3ec139d45ec995b39e75557ee..2d99347eb7106665b80988680a025cd2
              // CraftBukkit start - Need to reverse the order of the explosion and the entity death so we have a location for the event
              //this.discard();
              if (!this.level().isClientSide()) {
-@@ -219,7 +255,7 @@ public class PrimedTnt extends Entity implements TraceableEntity, me.samsuik.sak
+@@ -236,7 +283,7 @@ public class PrimedTnt extends Entity implements TraceableEntity, me.samsuik.sak
                      Explosion.getDefaultDamageSource(this.level(), this),
                      this.usedPortal ? USED_PORTAL_DAMAGE_CALCULATOR : null,
                      this.getX(),
@@ -1791,17 +1823,8 @@ index 2c1486c7391e31b3ec139d45ec995b39e75557ee..2d99347eb7106665b80988680a025cd2
                      this.getZ(),
                      event.getRadius(), // CraftBukkit
                      event.getFire(), // CraftBukkit
-@@ -302,7 +338,7 @@ public class PrimedTnt extends Entity implements TraceableEntity, me.samsuik.sak
-     // Paper start - Option to prevent TNT from moving in water
-     @Override
-     public boolean isPushedByFluid() {
--        return !this.level().paperConfig().fixes.preventTntFromMovingInWater && this.level().sakuraConfig().cannons.mechanics.tntFlowsInWater  && super.isPushedByFluid(); // Sakura - configure cannon mechanics
-+        return !this.level().paperConfig().fixes.preventTntFromMovingInWater && this.level().sakuraConfig().cannons.mechanics.tntFlowsInWater && !this.mechanicsTarget().isLegacy() && super.isPushedByFluid(); // Sakura - configure server mechanics // Sakura - configure cannon mechanics
-     }
-     // Paper end - Option to prevent TNT from moving in water
- 
 diff --git a/net/minecraft/world/level/BlockGetter.java b/net/minecraft/world/level/BlockGetter.java
-index 2a4c928281c7e455d6f210aeb599881855d328f8..3e52336853f1948cddb64e19b04746c48d37680b 100644
+index 2339fdafca6287ecf5f1cca77cc1d9a6c60d2bad..9e7f106bce84f925dbea534b21cf62673ff139b9 100644
 --- a/net/minecraft/world/level/BlockGetter.java
 +++ b/net/minecraft/world/level/BlockGetter.java
 @@ -207,8 +207,23 @@ public interface BlockGetter extends LevelHeightAccessor {
@@ -1858,10 +1881,10 @@ index 2a4c928281c7e455d6f210aeb599881855d328f8..3e52336853f1948cddb64e19b04746c4
                  return false;
              }
 diff --git a/net/minecraft/world/level/Level.java b/net/minecraft/world/level/Level.java
-index 321bed7fdbde9b7e26481c75dc7d8cbfb5f4e087..a568ba9028378546a0647cd0efe70ce3ca413f81 100644
+index 69073c43ae9bd5af203d17a516e180265d5cdf6b..d4569706c7cd300b8260b30f5bfe750351e696a8 100644
 --- a/net/minecraft/world/level/Level.java
 +++ b/net/minecraft/world/level/Level.java
-@@ -891,6 +891,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+@@ -882,6 +882,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
      public final me.samsuik.sakura.player.visibility.MinimalVisibility minimalVisibility = new me.samsuik.sakura.player.visibility.MinimalVisibility(); // Sakura - client visibility settings
      public final me.samsuik.sakura.entity.SakuraEntityManager sakuraEntityManager = new me.samsuik.sakura.entity.SakuraEntityManager(); // Sakura - optimise cannon entities
      public final me.samsuik.sakura.explosion.density.ExplosionObstructionCache obstructionCache = new me.samsuik.sakura.explosion.density.ExplosionObstructionCache(); // Sakura - optimise explosions
@@ -1870,10 +1893,10 @@ index 321bed7fdbde9b7e26481c75dc7d8cbfb5f4e087..a568ba9028378546a0647cd0efe70ce3
      protected Level(
          final WritableLevelData levelData,
 diff --git a/net/minecraft/world/level/ServerExplosion.java b/net/minecraft/world/level/ServerExplosion.java
-index 863934e86ac2ab86e9925c6eb8acf6cf1b8d7657..05eb874cf2d3412673d9ff5284ecd5d584d58b43 100644
+index 50d018077c57fdedab3f00e094f726fc5f97a7a5..d8490285aa96a1dd873e0fdd26a72c340a322d92 100644
 --- a/net/minecraft/world/level/ServerExplosion.java
 +++ b/net/minecraft/world/level/ServerExplosion.java
-@@ -347,6 +347,25 @@ public class ServerExplosion implements Explosion {
+@@ -346,6 +346,25 @@ public class ServerExplosion implements Explosion {
          }
      }
      // Sakura end - optimise explosions
@@ -1900,9 +1923,9 @@ index 863934e86ac2ab86e9925c6eb8acf6cf1b8d7657..05eb874cf2d3412673d9ff5284ecd5d5
      public ServerExplosion(
          final ServerLevel level,
 @@ -371,6 +390,11 @@ public class ServerExplosion implements Explosion {
-         this.yield = Double.isFinite(this.yield) ? this.yield : 0; // Paper - Don't allow infinite default yields
          // Paper end - add yield
          this.consistentExplosionRadius = level.localConfig().at(this.center).consistentExplosionRadius; // Sakura - consistent explosion radius
+         this.brokenPaperBehaviour = level.localConfig().at(this.center).brokenPaperExplosionBehaviour; // Sakura - broken paper explosion behaviour
 +        // Sakura start - configure server mechanics
 +        this.mechanicsTarget = source != null ? source.mechanicsTarget() : level.localConfig().at(this.center).mechanicsTarget;
 +        this.useSlowerRaycasts = me.samsuik.sakura.mechanics.ExplosionBehaviour.useSingleRaycast(this.mechanicsTarget)
@@ -1973,26 +1996,26 @@ index 863934e86ac2ab86e9925c6eb8acf6cf1b8d7657..05eb874cf2d3412673d9ff5284ecd5d5
                          boolean shouldDamageEntity = this.damageCalculator.shouldDamageEntity(this, entity);
                          float knockbackMultiplier = this.damageCalculator.getKnockbackMultiplier(entity);
                          float exposure = !shouldDamageEntity && knockbackMultiplier == 0.0F ? 0.0F : this.getBlockDensity(explosionPos, entity); // Sakura - optimise explosions // Paper - Optimize explosions
-@@ -862,12 +922,12 @@ public class ServerExplosion implements Explosion {
+@@ -867,12 +927,12 @@ public class ServerExplosion implements Explosion {
      // Paper start - Optimize explosions
-     protected float getBlockDensity(Vec3 vec3d, Entity entity) {
-         if (!this.level.sakuraConfig().cannons.mechanics.useBrokenPaperExplosionBehaviour(this.level)) {
--            return this.getSeenFraction(vec3d, entity, this.directMappedBlockCache, this.mutablePos, null); // Sakura - optimise explosions // Paper - collision optimisations
-+            return this.getMechanicAppropriateSeenPercent(vec3d, entity, null); // Sakura - optimise explosions & configure server mechanics // Paper - collision optimisations
+     protected float getBlockDensity(Vec3 center, Entity entity) {
+         if (!this.brokenPaperBehaviour) { // Sakura - broken paper explosion behaviour
+-            return this.getSeenFraction(center, entity, this.directMappedBlockCache, this.mutablePos, null); // Sakura - optimise explosions // Paper - collision optimisations
++            return this.getMechanicAppropriateSeenPercent(center, entity, null); // Sakura - optimise explosions & configure server mechanics // Paper - collision optimisations
          }
          CacheKey key = new CacheKey(this, entity.getBoundingBox());
          Float blockDensity = this.level.explosionDensityCache.get(key);
          if (blockDensity == null) {
--            blockDensity = this.getSeenFraction(vec3d, entity, this.directMappedBlockCache, this.mutablePos, null); // Sakura - optimise explosions // Paper - collision optimisations
-+            blockDensity = this.getMechanicAppropriateSeenPercent(vec3d, entity, null); // Sakura - optimise explosions & configure server mechanics // Paper - collision optimisations
+-            blockDensity = this.getSeenFraction(center, entity, this.directMappedBlockCache, this.mutablePos, null); // Sakura - optimise explosions // Paper - collision optimisations
++            blockDensity = this.getMechanicAppropriateSeenPercent(center, entity, null); // Sakura - optimise explosions & configure server mechanics // Paper - collision optimisations
              this.level.explosionDensityCache.put(key, blockDensity);
          }
  
 diff --git a/net/minecraft/world/level/block/FallingBlock.java b/net/minecraft/world/level/block/FallingBlock.java
-index f42cc2807d6caf3ecf53e5352390ce9ea94e7b16..d6c5ccffdd6000c2e0364d7b0e6b4a61f16c24c2 100644
+index 48d6e55f3e40ba0a90e39e03eb1352689316e378..e070745f238bfcd48151c305631d31992487645a 100644
 --- a/net/minecraft/world/level/block/FallingBlock.java
 +++ b/net/minecraft/world/level/block/FallingBlock.java
-@@ -22,6 +22,22 @@ public abstract class FallingBlock extends Block implements Fallable {
+@@ -21,6 +21,22 @@ public abstract class FallingBlock extends Block implements Fallable {
          super(properties);
      }
  
@@ -2013,13 +2036,13 @@ index f42cc2807d6caf3ecf53e5352390ce9ea94e7b16..d6c5ccffdd6000c2e0364d7b0e6b4a61
 +    // Sakura end - configure server mechanics
 +
      @Override
-     protected abstract MapCodec<? extends FallingBlock> codec();
- 
+     protected void onPlace(final BlockState state, final Level level, final BlockPos pos, final BlockState oldState, final boolean movedByPiston) {
+         level.scheduleTick(pos, this, this.getDelayAfterPlace());
 diff --git a/net/minecraft/world/level/block/FenceGateBlock.java b/net/minecraft/world/level/block/FenceGateBlock.java
-index 9ca0a8ae74a0a6a1c52d8ce70fd28a01ffe6cffb..95831c1bb4c009160ce1fe5c0d0db8ae17f73e32 100644
+index fbc7500d0abccc30e56ee90a47fc857d3ff632a3..835db88fdbc13d373f02831acccfb28d7be219f0 100644
 --- a/net/minecraft/world/level/block/FenceGateBlock.java
 +++ b/net/minecraft/world/level/block/FenceGateBlock.java
-@@ -184,13 +184,20 @@ public class FenceGateBlock extends HorizontalDirectionalBlock {
+@@ -174,13 +174,20 @@ public class FenceGateBlock extends HorizontalDirectionalBlock {
      ) {
          if (!level.isClientSide()) {
              boolean hasPower = level.hasNeighborSignal(pos);
@@ -2043,10 +2066,10 @@ index 9ca0a8ae74a0a6a1c52d8ce70fd28a01ffe6cffb..95831c1bb4c009160ce1fe5c0d0db8ae
                      level.playSound(
                          null,
 diff --git a/net/minecraft/world/level/block/HoneyBlock.java b/net/minecraft/world/level/block/HoneyBlock.java
-index 2e0dc3c38a700293ec3c199c3fdaa8dd5885e225..79d03cea09d7904bd5093119630a07b1c6d26cc9 100644
+index cbd65009848436eb1479c767e69d8b23646790dd..32eb23a75b270c94ff0d3c08ec55880aee8ac215 100644
 --- a/net/minecraft/world/level/block/HoneyBlock.java
 +++ b/net/minecraft/world/level/block/HoneyBlock.java
-@@ -80,11 +80,19 @@ public class HoneyBlock extends HalfTransparentBlock {
+@@ -84,11 +84,19 @@ public class HoneyBlock extends HalfTransparentBlock {
          super.entityInside(state, level, pos, entity, effectApplier, isPrecise);
      }
  
@@ -2068,7 +2091,7 @@ index 2e0dc3c38a700293ec3c199c3fdaa8dd5885e225..79d03cea09d7904bd5093119630a07b1
          return (deltaY - 0.08) * 0.98F;
      }
  
-@@ -97,7 +105,7 @@ public class HoneyBlock extends HalfTransparentBlock {
+@@ -101,7 +109,7 @@ public class HoneyBlock extends HalfTransparentBlock {
              return false;
          }
  
@@ -2077,7 +2100,7 @@ index 2e0dc3c38a700293ec3c199c3fdaa8dd5885e225..79d03cea09d7904bd5093119630a07b1
              return false;
          }
  
-@@ -115,11 +123,15 @@ public class HoneyBlock extends HalfTransparentBlock {
+@@ -119,11 +127,15 @@ public class HoneyBlock extends HalfTransparentBlock {
  
      private void doSlideMovement(final Entity entity) {
          Vec3 deltaMovement = entity.getDeltaMovement();
@@ -2098,12 +2121,12 @@ index 2e0dc3c38a700293ec3c199c3fdaa8dd5885e225..79d03cea09d7904bd5093119630a07b1
  
          entity.resetFallDistance();
 diff --git a/net/minecraft/world/level/block/LadderBlock.java b/net/minecraft/world/level/block/LadderBlock.java
-index 7bea2ad9227412731c849cb8d15d9385b7dca72c..e48ce00ba9f51bed1bfef5adbd7d467235fa0ed6 100644
+index da2e983e210acf5b6cf464cb5ad92be3e0e22670..dd4c2bd7f08b3d326c7e5a8611558e525e241a59 100644
 --- a/net/minecraft/world/level/block/LadderBlock.java
 +++ b/net/minecraft/world/level/block/LadderBlock.java
-@@ -33,6 +33,15 @@ public class LadderBlock extends Block implements SimpleWaterloggedBlock {
-         return CODEC;
-     }
+@@ -29,6 +29,15 @@ public class LadderBlock extends Block implements SimpleWaterloggedBlock {
+     public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
+     public static final Map<Direction, VoxelShape> SHAPES = Shapes.rotateHorizontal(Block.boxZ(16.0, 13.0, 16.0));
  
 +    // Sakura start - configure server mechanics
 +    public static final Map<Direction, VoxelShape> LEGACY_SHAPES = Shapes.rotateHorizontal(Block.boxZ(16.0, 14.0, 16.0));
@@ -2117,7 +2140,7 @@ index 7bea2ad9227412731c849cb8d15d9385b7dca72c..e48ce00ba9f51bed1bfef5adbd7d4672
      protected LadderBlock(final BlockBehaviour.Properties properties) {
          super(properties);
          this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(WATERLOGGED, false));
-@@ -40,6 +49,11 @@ public class LadderBlock extends Block implements SimpleWaterloggedBlock {
+@@ -36,6 +45,11 @@ public class LadderBlock extends Block implements SimpleWaterloggedBlock {
  
      @Override
      protected VoxelShape getShape(final BlockState state, final BlockGetter level, final BlockPos pos, final CollisionContext context) {
@@ -2130,10 +2153,10 @@ index 7bea2ad9227412731c849cb8d15d9385b7dca72c..e48ce00ba9f51bed1bfef5adbd7d4672
      }
  
 diff --git a/net/minecraft/world/level/block/LiquidBlock.java b/net/minecraft/world/level/block/LiquidBlock.java
-index b2342a73fac300bb1f2b6c8221f2916bb1395c7d..03794d2486cb4e88009f5817b5281122394d8706 100644
+index 1d10d99cca24a51e4ba483c3624a71786ba03152..57344c8f75fc36d6e682b84ff8a5f5d5d2934731 100644
 --- a/net/minecraft/world/level/block/LiquidBlock.java
 +++ b/net/minecraft/world/level/block/LiquidBlock.java
-@@ -246,7 +246,14 @@ public class LiquidBlock extends Block implements BucketPickup {
+@@ -227,7 +227,14 @@ public class LiquidBlock extends Block implements BucketPickup {
                  }
                  // Sakura end - configure fluid ticking outside the world border
                  if (level.getFluidState(neighbourPos).is(FluidTags.WATER)) {
@@ -2149,11 +2172,11 @@ index b2342a73fac300bb1f2b6c8221f2916bb1395c7d..03794d2486cb4e88009f5817b5281122
                      // CraftBukkit start
                      if (org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockFormEvent(level, pos, convertToBlock.defaultBlockState(), Block.UPDATE_ALL)) {
                          this.fizz(level, pos);
-diff --git a/net/minecraft/world/level/block/RedStoneWireBlock.java b/net/minecraft/world/level/block/RedStoneWireBlock.java
-index 9d4d34e8799680d6090c87fe6f08aa909c4a1ac7..746f3fff36c1ffbe54adc8591223d5f06ca75941 100644
---- a/net/minecraft/world/level/block/RedStoneWireBlock.java
-+++ b/net/minecraft/world/level/block/RedStoneWireBlock.java
-@@ -328,6 +328,10 @@ public class RedStoneWireBlock extends Block {
+diff --git a/net/minecraft/world/level/block/RedstoneWireBlock.java b/net/minecraft/world/level/block/RedstoneWireBlock.java
+index 02f74e6967b8275df7e63003714687b45bc41c26..0f9d17fce841e3fcc53225f02d392dc82bbab89a 100644
+--- a/net/minecraft/world/level/block/RedstoneWireBlock.java
++++ b/net/minecraft/world/level/block/RedstoneWireBlock.java
+@@ -318,6 +318,10 @@ public class RedstoneWireBlock extends Block {
      ) {
          if (useExperimentalEvaluator(level)) {
              new ExperimentalRedstoneWireEvaluator(this).updatePowerStrength(level, pos, state, orientation, shapeUpdateWiresAroundInitialPosition);
@@ -2164,7 +2187,7 @@ index 9d4d34e8799680d6090c87fe6f08aa909c4a1ac7..746f3fff36c1ffbe54adc8591223d5f0
          } else {
              this.evaluator.updatePowerStrength(level, pos, state, orientation, shapeUpdateWiresAroundInitialPosition);
          }
-@@ -560,7 +564,7 @@ public class RedStoneWireBlock extends Block {
+@@ -548,7 +552,7 @@ public class RedstoneWireBlock extends Block {
      protected InteractionResult useWithoutItem(
          final BlockState state, final Level level, final BlockPos pos, final Player player, final BlockHitResult hitResult
      ) {
@@ -2174,10 +2197,10 @@ index 9d4d34e8799680d6090c87fe6f08aa909c4a1ac7..746f3fff36c1ffbe54adc8591223d5f0
          }
  
 diff --git a/net/minecraft/world/level/block/piston/MovingPistonBlock.java b/net/minecraft/world/level/block/piston/MovingPistonBlock.java
-index 6138c8bd76fc405b67282ac349d41e02a4f9deba..94ad52d764c32cb305344833aeddd7f4b5568860 100644
+index f2824c8d16036b6e0baa4d41b83d2ddfa614eb30..962016294aae94d01ad5e296dc669f9e0022198b 100644
 --- a/net/minecraft/world/level/block/piston/MovingPistonBlock.java
 +++ b/net/minecraft/world/level/block/piston/MovingPistonBlock.java
-@@ -106,6 +106,16 @@ public class MovingPistonBlock extends BaseEntityBlock {
+@@ -99,6 +99,16 @@ public class MovingPistonBlock extends BaseEntityBlock {
      @Override
      protected VoxelShape getCollisionShape(final BlockState state, final BlockGetter level, final BlockPos pos, final CollisionContext context) {
          PistonMovingBlockEntity blockEntity = this.getBlockEntity(level, pos);
@@ -2195,10 +2218,10 @@ index 6138c8bd76fc405b67282ac349d41e02a4f9deba..94ad52d764c32cb305344833aeddd7f4
      }
  
 diff --git a/net/minecraft/world/level/block/piston/PistonBaseBlock.java b/net/minecraft/world/level/block/piston/PistonBaseBlock.java
-index 1dff4f5cf0e5543067250d007807b5f27a2a2115..73e6aaeb0be482294df05ae95f818be74052a3bf 100644
+index e7c8d1066a4afddd9c358b628635c00a8dd43138..66e78166ccd47dedca5e43bbb710d449d5693d80 100644
 --- a/net/minecraft/world/level/block/piston/PistonBaseBlock.java
 +++ b/net/minecraft/world/level/block/piston/PistonBaseBlock.java
-@@ -121,6 +121,11 @@ public class PistonBaseBlock extends DirectionalBlock {
+@@ -149,6 +149,11 @@ public class PistonBaseBlock extends DirectionalBlock {
                  event = 2;
              }
  
@@ -2211,10 +2234,10 @@ index 1dff4f5cf0e5543067250d007807b5f27a2a2115..73e6aaeb0be482294df05ae95f818be7
          }
      }
 diff --git a/net/minecraft/world/level/block/piston/PistonHeadBlock.java b/net/minecraft/world/level/block/piston/PistonHeadBlock.java
-index f8caa0b3c21766dbad73c524c1680346e4257188..43b518724d8295447b45041f51f0d5695453c439 100644
+index c00cbfa4d0238ae42a91023a29d674ae98de6400..91994fa436d30ee105998f4179aa683a43af5718 100644
 --- a/net/minecraft/world/level/block/piston/PistonHeadBlock.java
 +++ b/net/minecraft/world/level/block/piston/PistonHeadBlock.java
-@@ -105,6 +105,11 @@ public class PistonHeadBlock extends DirectionalBlock {
+@@ -98,6 +98,11 @@ public class PistonHeadBlock extends DirectionalBlock {
      @Override
      protected boolean canSurvive(final BlockState state, final LevelReader level, final BlockPos pos) {
          BlockState base = level.getBlockState(pos.relative(state.getValue(FACING).getOpposite()));
@@ -2226,7 +2249,7 @@ index f8caa0b3c21766dbad73c524c1680346e4257188..43b518724d8295447b45041f51f0d569
          return this.isFittingBase(state, base) || base.is(Blocks.MOVING_PISTON) && base.getValue(FACING) == state.getValue(FACING);
      }
  
-@@ -118,6 +123,10 @@ public class PistonHeadBlock extends DirectionalBlock {
+@@ -111,6 +116,10 @@ public class PistonHeadBlock extends DirectionalBlock {
                  block,
                  ExperimentalRedstoneUtils.withFront(orientation, state.getValue(FACING).getOpposite())
              );
@@ -2238,13 +2261,13 @@ index f8caa0b3c21766dbad73c524c1680346e4257188..43b518724d8295447b45041f51f0d569
      }
  
 diff --git a/net/minecraft/world/level/block/piston/PistonMovingBlockEntity.java b/net/minecraft/world/level/block/piston/PistonMovingBlockEntity.java
-index 7b2a684d6db0b1ceb9d7c70ac171a95f2dd79ea7..6f00e3c109f3b4ba12ac52002a6f5af96db39c74 100644
+index edcd5ed3d14d91ff805ab92b49eca8c667910db1..11f8ed0a7b521d9f363e283ae3d13355605f8cfa 100644
 --- a/net/minecraft/world/level/block/piston/PistonMovingBlockEntity.java
 +++ b/net/minecraft/world/level/block/piston/PistonMovingBlockEntity.java
-@@ -51,6 +51,51 @@ public class PistonMovingBlockEntity extends BlockEntity {
-     private @org.jspecify.annotations.Nullable Direction shapeDirection = null;
-     private float shapeProgress = Float.MIN_VALUE;
-     // Sakura end - cache moving block entity collision shape
+@@ -61,6 +61,51 @@ public class PistonMovingBlockEntity extends BlockEntity {
+         }
+     }
+     // Sakura end - optimise piston entity movement
 +    // Sakura start - configure server mechanics
 +    public final VoxelShape getCollisionShapeFromProgress(final BlockGetter level, final BlockPos pos) {
 +        float progress = this.getProgress(0.0f);
@@ -2286,39 +2309,54 @@ index 7b2a684d6db0b1ceb9d7c70ac171a95f2dd79ea7..6f00e3c109f3b4ba12ac52002a6f5af9
 +
 +        final boolean isPushingSlime = movedState.is(Blocks.SLIME_BLOCK) && this.extending;
 +        me.samsuik.sakura.mechanics.PistonBehaviour.moveEntitiesWithProgress(
-+            level, movingBlockBox, direction, relativeProgress, isPushingSlime
++            level, movingBlockBox, direction, relativeProgress, isPushingSlime, this
 +        );
 +    }
 +    // Sakura end - configure server mechanics
  
      public PistonMovingBlockEntity(final BlockPos worldPosition, final BlockState blockState) {
          super(BlockEntityTypes.PISTON, worldPosition, blockState);
-@@ -175,6 +220,12 @@ public class PistonMovingBlockEntity extends BlockEntity {
+@@ -170,6 +215,12 @@ public class PistonMovingBlockEntity extends BlockEntity {
  
-                     double delta = 0.0;
+                         double delta = 0.0;
  
-+                    // Sakura start - configure server mechanics
-+                    if (entity.mechanicsTarget().before(me.samsuik.sakura.mechanics.MechanicVersion.v1_11)) {
-+                        me.samsuik.sakura.mechanics.PistonBehaviour.moveEntityByPistonInDirection(movement, entity, aabb);
-+                        return;
-+                    }
-+                    // Sakura end - configure server mechanics
-                     for (AABB shapeAabb : shapeAabbs) {
-                         AABB movingAABB = PistonMath.getMovementArea(moveByPositionAndProgress(pos, shapeAabb, self), movement, deltaProgress);
-                         AABB entityAabb = entity.getBoundingBox();
-@@ -202,6 +253,11 @@ public class PistonMovingBlockEntity extends BlockEntity {
++                        // Sakura start - configure server mechanics
++                        if (entity.mechanicsTarget().before(me.samsuik.sakura.mechanics.MechanicVersion.v1_11)) {
++                            me.samsuik.sakura.mechanics.PistonBehaviour.moveEntityByPistonInDirection(movement, entity, aabb);
++                            return;
++                        }
++                        // Sakura end - configure server mechanics
+                         for (AABB shapeAabb : shapeAabbs) {
+                             AABB movingAABB = PistonMath.getMovementArea(moveByPositionAndProgress(pos, shapeAabb, self), movement, deltaProgress);
+                             AABB entityAabb = entity.getBoundingBox();
+@@ -197,9 +248,24 @@ public class PistonMovingBlockEntity extends BlockEntity {
+     private static void moveEntityByPiston(final Direction pistonDirection, final Entity entity, final double delta, final Direction movement) {
          NOCLIP.set(pistonDirection);
          Vec3 previousPos = entity.position();
-         entity.move(MoverType.PISTON, new Vec3(delta * movement.getStepX(), delta * movement.getStepY(), delta * movement.getStepZ()));
 +        // Sakura start - configure server mechanics
++        final me.samsuik.sakura.mechanics.MinecraftMechanicsTarget mechanicsTarget = entity.mechanicsTarget();
++        final boolean effectsBeforeMovement = mechanicsTarget.isLegacy();
++        if (effectsBeforeMovement) {
++            entity.applyEffectsFromBlocks(previousPos, entity.position());
++            entity.removeLatestMovementRecording();
++        }
+         entity.move(MoverType.PISTON, new Vec3(delta * movement.getStepX(), delta * movement.getStepY(), delta * movement.getStepZ()));
+-        entity.applyEffectsFromBlocks(previousPos, entity.position());
+-        entity.removeLatestMovementRecording();
++
 +        if (entity.mechanicsTarget().before(me.samsuik.sakura.mechanics.MechanicVersion.v1_21_5)) {
 +            previousPos = entity.position();
 +        }
++
++        if (!effectsBeforeMovement) {
++            entity.applyEffectsFromBlocks(previousPos, entity.position());
++            entity.removeLatestMovementRecording();
++        }
 +        // Sakura end - configure server mechanics
-         entity.applyEffectsFromBlocks(previousPos, entity.position());
-         entity.removeLatestMovementRecording();
          NOCLIP.set(null);
-@@ -317,12 +373,21 @@ public class PistonMovingBlockEntity extends BlockEntity {
+     }
+ 
+@@ -313,12 +379,21 @@ public class PistonMovingBlockEntity extends BlockEntity {
      }
  
      public static void tick(final Level level, final BlockPos pos, final BlockState state, final PistonMovingBlockEntity entity) {
@@ -2340,7 +2378,7 @@ index 7b2a684d6db0b1ceb9d7c70ac171a95f2dd79ea7..6f00e3c109f3b4ba12ac52002a6f5af9
                  level.removeBlockEntity(pos);
                  entity.setRemoved();
                  if (level.getBlockState(pos).is(Blocks.MOVING_PISTON)) {
-@@ -342,12 +407,22 @@ public class PistonMovingBlockEntity extends BlockEntity {
+@@ -338,12 +413,22 @@ public class PistonMovingBlockEntity extends BlockEntity {
              }
          } else {
              float newProgress = entity.progress + 0.5F;
@@ -2366,13 +2404,13 @@ index 7b2a684d6db0b1ceb9d7c70ac171a95f2dd79ea7..6f00e3c109f3b4ba12ac52002a6f5af9
      }
  
 diff --git a/net/minecraft/world/level/material/LavaFluid.java b/net/minecraft/world/level/material/LavaFluid.java
-index d266f677ad4ef98b5f111de9ea47680b5681d4b2..73511cccb03f7da0217412af96e5e74cd444afe6 100644
+index 482f86752d7ea73dfeff3aaed02054aac39c821f..d706e27ee1b322862d460fc00e0574bb7bf01209 100644
 --- a/net/minecraft/world/level/material/LavaFluid.java
 +++ b/net/minecraft/world/level/material/LavaFluid.java
-@@ -186,6 +186,11 @@ public abstract class LavaFluid extends FlowingFluid {
+@@ -165,6 +165,11 @@ public class LavaFluid extends FlowingFluid {
  
      @Override
-     public boolean canBeReplacedWith(final FluidState state, final BlockGetter level, final BlockPos pos, final Fluid other, final Direction direction) {
+     public boolean canBeReplacedWith(final FluidState state, final BlockGetter level, final BlockPos pos, final FluidState other, final Direction direction) {
 +        // Sakura start - configure server mechanics
 +        if (level instanceof ServerLevel serverLevel && serverLevel.localConfig().at(pos).mechanicsTarget.before(me.samsuik.sakura.mechanics.MechanicVersion.v1_13)) {
 +            return false;
@@ -2382,13 +2420,13 @@ index d266f677ad4ef98b5f111de9ea47680b5681d4b2..73511cccb03f7da0217412af96e5e74c
      }
  
 diff --git a/net/minecraft/world/level/material/WaterFluid.java b/net/minecraft/world/level/material/WaterFluid.java
-index e52362ae20646f0311262853af0cdc690a603b52..de813b778203e9766cad5f066ef487bf77668985 100644
+index 2aacb92b30387d1847442c532d34f7d9758c9fc3..1b35d69ecebd3a9f0ca74a75d1f6f155770d2de9 100644
 --- a/net/minecraft/world/level/material/WaterFluid.java
 +++ b/net/minecraft/world/level/material/WaterFluid.java
-@@ -130,7 +130,13 @@ public abstract class WaterFluid extends FlowingFluid {
+@@ -92,6 +92,12 @@ public class WaterFluid extends FlowingFluid {
  
      @Override
-     public boolean canBeReplacedWith(final FluidState state, final BlockGetter level, final BlockPos pos, final Fluid other, final Direction direction) {
+     public boolean canBeReplacedWith(final FluidState state, final BlockGetter level, final BlockPos pos, final FluidState other, final Direction direction) {
 -        return direction == Direction.DOWN && !other.is(FluidTags.WATER);
 +        // Sakura start - configure server mechanics
 +        final boolean canReplace = direction == Direction.DOWN
@@ -2398,5 +2436,4 @@ index e52362ae20646f0311262853af0cdc690a603b52..de813b778203e9766cad5f066ef487bf
 +        return canReplace && !other.is(FluidTags.WATER);
 +        // Sakura end - configure server mechanics
      }
- 
-     @Override
+ }

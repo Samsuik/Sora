@@ -1,30 +1,31 @@
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
-@@ -551,6 +_,8 @@
-         }
+@@ -572,6 +_,9 @@
+         return false;
      }
-     // Paper end - optimise entity tracker
+     // Purpur end - copied from Mob - API for any mob to burn daylight
 +    public boolean pushedByFluid = true; // Sakura - entity pushed by fluid api
 +    public boolean cannonEntity = false; // Sakura - add cannon entity field
++    public void sakura$addedToWorld() {} // Sakura - added to world helper method
  
-     // Purpur start - Add canSaveToDisk to Entity
-     public boolean canSaveToDisk() {
-@@ -1293,8 +_,12 @@
-                     }
+     public Entity(final EntityType<?> type, final Level level) {
+         this.type = type;
+@@ -1292,8 +_,12 @@
                  }
- 
--                float blockSpeedFactor = this.getBlockSpeedFactor();
--                this.setDeltaMovement(this.getDeltaMovement().multiply(blockSpeedFactor, 1.0, blockSpeedFactor));
-+                // Sakura start - only apply block speed factor while moving
-+                if (movement.x != 0.0 || movement.z != 0.0) {
-+                    float blockSpeedFactor = this.getBlockSpeedFactor();
-+                    this.setDeltaMovement(this.getDeltaMovement().multiply(blockSpeedFactor, 1.0, blockSpeedFactor));
-+                }
-+                // Sakura end - only apply block speed factor while moving
-                 profiler.pop();
              }
+ 
+-            float blockSpeedFactor = this.getBlockSpeedFactor();
+-            this.setDeltaMovement(this.getDeltaMovement().multiply(blockSpeedFactor, 1.0, blockSpeedFactor));
++            // Sakura start - only apply block speed factor while moving
++            if (movement.x != 0.0 || movement.z != 0.0) {
++                float blockSpeedFactor = this.getBlockSpeedFactor();
++                this.setDeltaMovement(this.getDeltaMovement().multiply(blockSpeedFactor, 1.0, blockSpeedFactor));
++            }
++            // Sakura end - only apply block speed factor while moving
+             profiler.pop();
          }
-@@ -4441,7 +_,7 @@
+         // Paper start - detailed watchdog information
+@@ -4590,7 +_,7 @@
      }
  
      public boolean isPushedByFluid() {
@@ -32,4 +33,4 @@
 +        return this.pushedByFluid; // Sakura - entity pushed by fluid api
      }
  
-     public static double getViewScale() {
+     public boolean isPushedByExplosions() {

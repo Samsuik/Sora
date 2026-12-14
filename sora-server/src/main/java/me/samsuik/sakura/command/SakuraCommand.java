@@ -5,7 +5,7 @@ import net.minecraft.server.MinecraftServer;
 import org.bukkit.command.Command;
 import org.jspecify.annotations.NullMarked;
 
-import java.util.List;
+import java.util.*;
 
 @NullMarked
 public final class SakuraCommand extends BaseMenuCommand {

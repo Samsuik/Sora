@@ -16,8 +16,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
+import net.minecraft.world.item.*;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -80,17 +79,26 @@ public final class CombatUtil {
         return 0.0;
     }
 
-    public static float calculateLegacySharpnessDamage(final LivingEntity entity, final ItemStack itemstack, final DamageSource damageSource) {
+    public static float calculateLegacyAdjustedSharpnessDamage(final LivingEntity entity, final ItemStack weapon, final DamageSource damageSource) {
         final Holder<Enchantment> enchantment = getEnchantmentHolder(Enchantments.SHARPNESS);
-        final ItemEnchantments itemEnchantments = itemstack.getEnchantments();
+        final ItemEnchantments itemEnchantments = weapon.getEnchantments();
         final int enchantmentLevel = itemEnchantments.getLevel(enchantment);
         final MutableFloat damage = new MutableFloat();
 
         if (entity.level() instanceof ServerLevel level) {
-            enchantment.value().modifyDamage(level, enchantmentLevel, itemstack, entity, damageSource, damage);
+            enchantment.value().modifyDamage(level, enchantmentLevel, weapon, entity, damageSource, damage);
         }
+
         // legacy - modern
-        return enchantmentLevel * 1.25F - damage.floatValue();
+        return calculateLegacySharpnessDamage(weapon) - damage.getValue();
+    }
+
+    public static float calculateLegacySharpnessDamage(final ItemStack weapon) {
+        final Holder<Enchantment> enchantment = getEnchantmentHolder(Enchantments.SHARPNESS);
+        final ItemEnchantments itemEnchantments = weapon.getEnchantments();
+        final int enchantmentLevel = itemEnchantments.getLevel(enchantment);
+
+        return enchantmentLevel * 1.25F;
     }
 
     private static Holder<Enchantment> getEnchantmentHolder(final ResourceKey<Enchantment> enchantmentKey) {

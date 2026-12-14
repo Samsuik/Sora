@@ -69,12 +69,17 @@ public final class GlobalConfiguration extends ConfigurationPart {
     public final class Players extends ConfigurationPart {
         public Combat combat = new Combat();
         public final class Combat extends ConfigurationPart {
+            @Comment("Allows players to block with swords.")
             public boolean blockWithSwords = false;
+            @Comment("If spears should have 1.6 blocks of extra attack range")
             public boolean spearsHaveExtraAttackRange = true;
         }
 
+        @Comment("The max stack size of empty, water and lava buckets.")
         public IntOr.Default bucketStackSize = IntOr.Default.USE_DEFAULT;
+        @Comment("Whether milk buckets should also use the `bucket-stack-size`")
         public boolean stackableMilkBuckets = false;
+        @Comment("Whether powdered snow buckets should also use the `bucket-stack-size`")
         public boolean stackablePowderedSnowBuckets = false;
     }
 

@@ -1,6 +1,6 @@
 --- a/net/minecraft/server/level/ServerPlayer.java
 +++ b/net/minecraft/server/level/ServerPlayer.java
-@@ -308,7 +_,7 @@
+@@ -317,7 +_,7 @@
          // Paper start - Sync offhand slot in menus
          @Override
          public void sendOffHandSlotChange() {
@@ -9,7 +9,7 @@
          }
          // Paper end - Sync offhand slot in menus
  
-@@ -474,6 +_,7 @@
+@@ -483,6 +_,7 @@
          return this.viewDistanceHolder;
      }
      // Paper end - rewrite chunk system
@@ -17,3 +17,21 @@
  
      public ServerPlayer(final MinecraftServer server, final ServerLevel level, final GameProfile gameProfile, final ClientInformation clientInformation) {
          super(level, gameProfile);
+@@ -3133,7 +_,16 @@
+ 
+     @Override
+     protected float getEnchantedDamage(final Entity entity, final float dmg, final DamageSource damageSource) {
+-        return EnchantmentHelper.modifyDamage(this.level(), this.getWeaponItem(), entity, damageSource, dmg);
++        // Sakura start - legacy combat mechanics
++        final ItemStack weaponItem = this.getWeaponItem();
++        float enchantedDamage = EnchantmentHelper.modifyDamage(this.level(), this.getWeaponItem(), entity, damageSource, dmg);
++
++        if (enchantedDamage != 0.0F && this.level().sakuraConfig().players.combat.legacyCombatMechanics) {
++            enchantedDamage += me.samsuik.sakura.player.combat.CombatUtil.calculateLegacyAdjustedSharpnessDamage(this, weaponItem, damageSource);
++        }
++
++        return enchantedDamage;
++        // Sakura end - legacy combat mechanics
+     }
+ 
+     @Override

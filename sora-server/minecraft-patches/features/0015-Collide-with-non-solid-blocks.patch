@@ -5,7 +5,7 @@ Subject: [PATCH] Collide with non-solid blocks
 
 
 diff --git a/ca/spottedleaf/moonrise/patches/collisions/CollisionUtil.java b/ca/spottedleaf/moonrise/patches/collisions/CollisionUtil.java
-index cbc89218e747c3383390866831625e606f736ff8..2a7f0605cd954e42e070534dd83466abbc910696 100644
+index 410c8974d837a4741127287c6bc91c038f52d52f..4ba8b2249eabf3a433de53c8848526c92700e64d 100644
 --- a/ca/spottedleaf/moonrise/patches/collisions/CollisionUtil.java
 +++ b/ca/spottedleaf/moonrise/patches/collisions/CollisionUtil.java
 @@ -1905,6 +1905,7 @@ public final class CollisionUtil {
@@ -46,17 +46,17 @@ index cbc89218e747c3383390866831625e606f736ff8..2a7f0605cd954e42e070534dd83466ab
                                          blockCollision = blockData.getCollisionShape(world, mutablePos, collisionShape);
                                      }
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index 2c2b7e8230b9f8b4f2360c1c02fe917fc2cf80fc..e02aba18d92b80428eb2873b06bac635f021abfb 100644
+index 9a09cb1758e8118b2aac59717ab440f92a01d2e5..f306967c232cc6b27bce1d6edad4a232a54cfac0 100644
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
-@@ -583,6 +583,14 @@ public abstract class Entity
+@@ -612,6 +612,14 @@ public abstract class Entity
              flags |= ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.COLLISION_FLAG_ADD_TICKET;
          }
  
 +        // Sakura start - collide with non-solid blocks
-+        if (this.level().sakuraConfig().cannons.treatAllBlocksAsFullWhenMoving && this.cannonEntity) {
++        if (this.level().sakuraConfig().cannons.collideWithNonFullBlocks && this.cannonEntity) {
 +            final double horizontalMovementSqr = this.getDeltaMovement().horizontalDistanceSqr();
-+            if (horizontalMovementSqr > Math.pow(this.level().sakuraConfig().cannons.treatAllBlocksAsFullWhenMovingFasterThan, 2.0)) {
++            if (horizontalMovementSqr > 64.0 * 64.0) {
 +                flags |= ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.COLLISION_FLAG_FULL_BLOCKS;
 +            }
 +        }

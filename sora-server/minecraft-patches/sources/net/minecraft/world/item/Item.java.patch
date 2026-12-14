@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/item/Item.java
 +++ b/net/minecraft/world/item/Item.java
-@@ -132,6 +_,15 @@
+@@ -147,6 +_,15 @@
          return BY_BLOCK.getOrDefault(block, Items.AIR);
      }
  
@@ -14,13 +14,5 @@
 +    // Sakura end - modify data components
 +
      public Item(final Item.Properties properties) {
-         this.descriptionId = properties.effectiveDescriptionId();
-         DataComponentInitializers.Initializer<Item> componentInitializer = properties.finalizeInitializer(
-@@ -147,6 +_,7 @@
-             }
-         }
-     }
-+
- 
-     @Deprecated
-     public Holder.Reference<Item> builtInRegistryHolder() {
+         this.descriptionId = properties.descriptionId.get(properties.itemIdOrThrow());
+         DataComponentInitializers.Initializer<Item> componentInitializer = properties.finalizeInitializer();

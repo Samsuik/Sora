@@ -5,7 +5,7 @@ Subject: [PATCH] Cache vanilla and eigencraft redstone wires
 
 
 diff --git a/io/papermc/paper/redstone/RedstoneWireTurbo.java b/io/papermc/paper/redstone/RedstoneWireTurbo.java
-index 8e03419df1469c6fecfaa82fcb319a58635b39f3..91cc02ec04b19636bbf98168bc7f4d31c5c7b9f2 100644
+index f7820568b78f630e4d234d3dfb36c2167149777a..8cbc8dcf7c1d8e5b6e6373744131285e8007bd64 100644
 --- a/io/papermc/paper/redstone/RedstoneWireTurbo.java
 +++ b/io/papermc/paper/redstone/RedstoneWireTurbo.java
 @@ -655,6 +655,7 @@ public final class RedstoneWireTurbo {
@@ -34,7 +34,7 @@ index 8e03419df1469c6fecfaa82fcb319a58635b39f3..91cc02ec04b19636bbf98168bc7f4d31
  
 diff --git a/me/samsuik/sakura/redstone/RedstoneBlockUtil.java b/me/samsuik/sakura/redstone/RedstoneBlockUtil.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..78a3bfdb031a503bb0a562d09b4e2d6c0717c074
+index 0000000000000000000000000000000000000000..ecdf5f5be68448785febf0bbc6de304ff2e13cc7
 --- /dev/null
 +++ b/me/samsuik/sakura/redstone/RedstoneBlockUtil.java
 @@ -0,0 +1,22 @@
@@ -45,12 +45,12 @@ index 0000000000000000000000000000000000000000..78a3bfdb031a503bb0a562d09b4e2d6c
 +import net.minecraft.world.level.block.FallingBlock;
 +import net.minecraft.world.level.block.LiquidBlockContainer;
 +import net.minecraft.world.level.block.state.BlockState;
++import org.jspecify.annotations.NullMarked;
 +
++@NullMarked
 +public final class RedstoneBlockUtil {
 +    public static boolean needsRedstoneUpdate(final BlockState state) {
-+        return state.isAir()
-+            || state.liquid()
-+            || !state.isSpecialBlock();
++        return !state.isAir() && state.isSpecialBlock();
 +    }
 +
 +    public static boolean needsShapeUpdate(final BlockState state, final Block block) {
@@ -150,12 +150,13 @@ index 0000000000000000000000000000000000000000..462a5ed29f949fd574bebd67bd376150
 +}
 diff --git a/me/samsuik/sakura/redstone/TrackedRedstoneChanges.java b/me/samsuik/sakura/redstone/TrackedRedstoneChanges.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..d31529613486c8848e19cd97cdb39583cd3f5418
+index 0000000000000000000000000000000000000000..43a89714d707935140bc19f497af0aac62597c38
 --- /dev/null
 +++ b/me/samsuik/sakura/redstone/TrackedRedstoneChanges.java
-@@ -0,0 +1,134 @@
+@@ -0,0 +1,145 @@
 +package me.samsuik.sakura.redstone;
 +
++import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 +import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 +import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 +import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -190,9 +191,9 @@ index 0000000000000000000000000000000000000000..d31529613486c8848e19cd97cdb39583
 +        this.sourceKey = sourceKey;
 +    }
 +
-+    public void addWireUpdate(final BlockPos redstoneWirePos, final int oldPower, final int newPower) {
++    public void addWireUpdate(final BlockPos wirePos, final int oldPower, final int newPower) {
 +        final RedstoneWireState redstoneWireState = new RedstoneWireState(
-+            redstoneWirePos,
++            wirePos,
 +            oldPower,
 +            newPower,
 +            false,
@@ -200,7 +201,7 @@ index 0000000000000000000000000000000000000000..d31529613486c8848e19cd97cdb39583
 +            this.neighborUpdates.size()
 +        );
 +
-+        this.redstoneChanges.compute(redstoneWirePos, (p, state) -> {
++        this.redstoneChanges.compute(wirePos, (_, state) -> {
 +            if (state == null) {
 +                return redstoneWireState;
 +            }
@@ -228,7 +229,7 @@ index 0000000000000000000000000000000000000000..d31529613486c8848e19cd97cdb39583
 +
 +    public @Nullable RedstoneNetwork createNetwork() {
 +        final Level level = this.level;
-+        final boolean skipWireUpdates = this.sourceKey.isVanilla();
++        final boolean fullDeduplication = this.sourceKey.deduplicate();
 +
 +        final List<RedstoneWireState> redstoneUpdates = this.redstoneUpdates;
 +        final Object2IntOpenHashMap<BlockPos> wireIndexes = new Object2IntOpenHashMap<>();
@@ -244,8 +245,8 @@ index 0000000000000000000000000000000000000000..d31529613486c8848e19cd97cdb39583
 +                return null;
 +            }
 +
-+            // Filter out wires updates that are not the first and last update when using the vanilla algorithm
-+            if (skipWireUpdates && redstoneUpdate.isRedundantWireUpdate(this.redstoneChanges.get(wirePos))) {
++            // Filter out wires updates that are not the first and last update
++            if (fullDeduplication && redstoneUpdate.isRedundantWireUpdate(this.redstoneChanges.get(wirePos))) {
 +                redstoneUpdates.set(wireIndex, redstoneUpdate.skip(true));
 +            }
 +
@@ -261,17 +262,17 @@ index 0000000000000000000000000000000000000000..d31529613486c8848e19cd97cdb39583
 +            final Block block = state.getBlock();
 +
 +            // Filter out redundant neighbor updates
-+            if (RedstoneBlockUtil.needsRedstoneUpdate(state)) {
++            if (!RedstoneBlockUtil.needsRedstoneUpdate(state)) {
 +                redundantUpdates.set(updateIndex);
 +            }
 +
-+            // Never apply updates to redstone wires
-+            if (state.is(Blocks.REDSTONE_WIRE)) {
++            // Never update redstone wires tracked by the network
++            if (state.is(Blocks.REDSTONE_WIRE) && wireIndexes.containsKey(updatePos)) {
 +                neighborUpdates.set(updateIndex, null);
 +                continue;
 +            }
 +
-+            // Look for blocks that actually need updateShapes updates
++            // Look for blocks that actually need shape updates
 +            if (RedstoneBlockUtil.needsShapeUpdate(state, block)) {
 +                for (final Direction direction : NeighborUpdater.UPDATE_ORDER) {
 +                    final int neighborWireIndex = wireIndexes.getInt(updatePos.relative(direction));
@@ -285,12 +286,22 @@ index 0000000000000000000000000000000000000000..d31529613486c8848e19cd97cdb39583
 +            }
 +        }
 +
++        if (fullDeduplication) {
++            final LongOpenHashSet updates = new LongOpenHashSet(wireIndexes.size() * 4);
++            for (int updateIndex = neighborUpdates.size() - 1; updateIndex >= 0; --updateIndex) {
++                final BlockPos updatePos = neighborUpdates.get(updateIndex);
++                if (updatePos != null && !updates.add(updatePos.asLong())) {
++                    neighborUpdates.set(updateIndex, null);
++                }
++            }
++        }
++
 +        return new RedstoneNetwork(this.redstoneChanges, redstoneUpdates, neighborUpdates, redundantUpdates, level.blockStateChangeTracker);
 +    }
 +}
 diff --git a/me/samsuik/sakura/redstone/network/RedstoneNetwork.java b/me/samsuik/sakura/redstone/network/RedstoneNetwork.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..ee34f4b09e0fb5e9c1e7308ed6933d79b3c8c18a
+index 0000000000000000000000000000000000000000..01d6b02a399bd9252445f5c7cef7aa5f664b88b2
 --- /dev/null
 +++ b/me/samsuik/sakura/redstone/network/RedstoneNetwork.java
 @@ -0,0 +1,148 @@
@@ -304,7 +315,7 @@ index 0000000000000000000000000000000000000000..ee34f4b09e0fb5e9c1e7308ed6933d79
 +import net.minecraft.world.level.Level;
 +import net.minecraft.world.level.block.Block;
 +import net.minecraft.world.level.block.Blocks;
-+import net.minecraft.world.level.block.RedStoneWireBlock;
++import net.minecraft.world.level.block.RedstoneWireBlock;
 +import net.minecraft.world.level.block.state.BlockState;
 +import net.minecraft.world.level.redstone.ExperimentalRedstoneUtils;
 +import net.minecraft.world.level.redstone.Orientation;
@@ -382,7 +393,7 @@ index 0000000000000000000000000000000000000000..ee34f4b09e0fb5e9c1e7308ed6933d79
 +
 +    private void performUpdates(
 +        final Level level,
-+        final RedStoneWireBlock wireBlock,
++        final RedstoneWireBlock wireBlock,
 +        final @Nullable Orientation orientation,
 +        final int updateFrom,
 +        final int updateTo
@@ -403,7 +414,7 @@ index 0000000000000000000000000000000000000000..ee34f4b09e0fb5e9c1e7308ed6933d79
 +    private boolean verifyWiresInNetwork(Level level) {
 +        return this.redstoneChanges.entrySet()
 +            .stream()
-+            .noneMatch(wireEntry -> level.getBlockState(wireEntry.getKey()).getValue(RedStoneWireBlock.POWER) != wireEntry.getValue().oldPower());
++            .noneMatch(wireEntry -> level.getBlockState(wireEntry.getKey()).getValue(RedstoneWireBlock.POWER) != wireEntry.getValue().oldPower());
 +    }
 +
 +    public boolean apply(final Level level) {
@@ -411,7 +422,7 @@ index 0000000000000000000000000000000000000000..ee34f4b09e0fb5e9c1e7308ed6933d79
 +            return false;
 +        }
 +
-+        final RedStoneWireBlock wireBlock = (RedStoneWireBlock) Blocks.REDSTONE_WIRE;
++        final RedstoneWireBlock wireBlock = (RedstoneWireBlock) Blocks.REDSTONE_WIRE;
 +        final Orientation defaultOrientation = ExperimentalRedstoneUtils.initialOrientation(level, null, null);
 +        int updateFrom = 0;
 +
@@ -428,7 +439,7 @@ index 0000000000000000000000000000000000000000..ee34f4b09e0fb5e9c1e7308ed6933d79
 +
 +            final BlockPos wirePos = redstoneUpdate.position();
 +            final BlockState state = level.getBlockState(wirePos);
-+            final BlockState newState = state.setValue(RedStoneWireBlock.POWER, redstoneUpdate.newPower());
++            final BlockState newState = state.setValue(RedstoneWireBlock.POWER, redstoneUpdate.newPower());
 +
 +            // Update the wire power and apply updateShapes updates when needed
 +            if (level.setBlock(wirePos, newState, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE)) {
@@ -444,10 +455,10 @@ index 0000000000000000000000000000000000000000..ee34f4b09e0fb5e9c1e7308ed6933d79
 +}
 diff --git a/me/samsuik/sakura/redstone/network/RedstoneSourceKey.java b/me/samsuik/sakura/redstone/network/RedstoneSourceKey.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..edc98985afe2080baf843d9131f21d66d7e9eb9d
+index 0000000000000000000000000000000000000000..2a3624d6268cc7368dab25a85f272d563cc7425d
 --- /dev/null
 +++ b/me/samsuik/sakura/redstone/network/RedstoneSourceKey.java
-@@ -0,0 +1,21 @@
+@@ -0,0 +1,19 @@
 +package me.samsuik.sakura.redstone.network;
 +
 +import io.papermc.paper.configuration.WorldConfiguration;
@@ -463,11 +474,9 @@ index 0000000000000000000000000000000000000000..edc98985afe2080baf843d9131f21d66
 +    @Nullable Orientation orientation,
 +    int updateDepth,
 +    int oldPower,
-+    int newPower
++    int newPower,
++    boolean deduplicate
 +) {
-+    public boolean isVanilla() {
-+        return this.redstoneImplementation == WorldConfiguration.Misc.RedstoneImplementation.VANILLA;
-+    }
 +}
 diff --git a/me/samsuik/sakura/redstone/network/RedstoneWireState.java b/me/samsuik/sakura/redstone/network/RedstoneWireState.java
 new file mode 100644
@@ -506,10 +515,10 @@ index 0000000000000000000000000000000000000000..78c9fc17c361abdcee8f549e94a05d8e
 +    }
 +}
 diff --git a/net/minecraft/world/level/Level.java b/net/minecraft/world/level/Level.java
-index 3063e0c9de5a47c0df9e25bb0f438c3e8d9799f9..94b7cc519ca14801ecdf823d5c9d823a0cb2154e 100644
+index 34501470bf0f594aa6093db95c07d0c44342a236..7f593f41ac63679d0d9ee7b1b40651de4483489e 100644
 --- a/net/minecraft/world/level/Level.java
 +++ b/net/minecraft/world/level/Level.java
-@@ -893,6 +893,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+@@ -884,6 +884,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
      public final me.samsuik.sakura.explosion.density.ExplosionObstructionCache obstructionCache = new me.samsuik.sakura.explosion.density.ExplosionObstructionCache(); // Sakura - optimise explosions
      public final me.samsuik.sakura.mechanics.sake.DispenseRelocationHandler dispenseRelocationHandler = new me.samsuik.sakura.mechanics.sake.DispenseRelocationHandler(this); // Sakura - configure server mechanics
      public final me.samsuik.sakura.explosion.DurableBlockManager durabilityManager = new me.samsuik.sakura.explosion.DurableBlockManager(); // Sakura - explosion durable blocks
@@ -517,11 +526,11 @@ index 3063e0c9de5a47c0df9e25bb0f438c3e8d9799f9..94b7cc519ca14801ecdf823d5c9d823a
  
      protected Level(
          final WritableLevelData levelData,
-diff --git a/net/minecraft/world/level/block/RedStoneWireBlock.java b/net/minecraft/world/level/block/RedStoneWireBlock.java
-index 30d851052de53035849607fa04b07d2d5f92489b..0a42e99b11faba42f3022359d8a2ebbf2714073c 100644
---- a/net/minecraft/world/level/block/RedStoneWireBlock.java
-+++ b/net/minecraft/world/level/block/RedStoneWireBlock.java
-@@ -305,6 +305,22 @@ public class RedStoneWireBlock extends Block {
+diff --git a/net/minecraft/world/level/block/RedstoneWireBlock.java b/net/minecraft/world/level/block/RedstoneWireBlock.java
+index 59b35ea9307c897923f5dc6f7bbcdd6d57dabbd5..723e68bf7fc779d2549ba430768b1698367e9090 100644
+--- a/net/minecraft/world/level/block/RedstoneWireBlock.java
++++ b/net/minecraft/world/level/block/RedstoneWireBlock.java
+@@ -295,6 +295,23 @@ public class RedstoneWireBlock extends Block {
          int oldPower = state.getValue(POWER);
          int newPower = ((DefaultRedstoneWireEvaluator) evaluator).calculateTargetStrength(level, pos);
          if (oldPower != newPower) {
@@ -533,7 +542,8 @@ index 30d851052de53035849607fa04b07d2d5f92489b..0a42e99b11faba42f3022359d8a2ebbf
 +                null,
 +                level.neighborUpdater.getUpdateDepth(),
 +                oldPower,
-+                newPower
++                newPower,
++                false
 +            );
 +
 +            if (level.localConfig().at(pos).redstoneBehaviour.cache() && redstoneWireCache.cache(level, sourceKey)) {
@@ -544,7 +554,7 @@ index 30d851052de53035849607fa04b07d2d5f92489b..0a42e99b11faba42f3022359d8a2ebbf
              if (level.getBlockState(pos) == state) {
                  newPower = org.bukkit.craftbukkit.event.CraftEventFactory.callRedstoneChange(level, pos, oldPower, newPower).getNewCurrent();
                  state = state.setValue(POWER, newPower);
-@@ -313,6 +329,7 @@ public class RedStoneWireBlock extends Block {
+@@ -303,6 +320,7 @@ public class RedstoneWireBlock extends Block {
                  if (level.setBlock(pos, state, Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_CLIENTS)) {
                      turbo.updateNeighborShapes(level, pos, state);
                  }
@@ -552,7 +562,7 @@ index 30d851052de53035849607fa04b07d2d5f92489b..0a42e99b11faba42f3022359d8a2ebbf
              }
          }
          return state;
-@@ -410,7 +427,7 @@ public class RedStoneWireBlock extends Block {
+@@ -400,7 +418,7 @@ public class RedstoneWireBlock extends Block {
      protected void neighborChanged(
          final BlockState state, final Level level, final BlockPos pos, final Block block, final @Nullable Orientation orientation, final boolean movedByPiston
      ) {
@@ -561,7 +571,7 @@ index 30d851052de53035849607fa04b07d2d5f92489b..0a42e99b11faba42f3022359d8a2ebbf
              // Paper start - optimize redstone (Alternate Current)
              // Alternate Current handles breaking of redstone wires in the WireHandler.
              if (level.localConfig().at(pos).paperRedstoneImplementation() == io.papermc.paper.configuration.WorldConfiguration.Misc.RedstoneImplementation.ALTERNATE_CURRENT) { // Sakura - redstone implementation api
-@@ -444,8 +461,14 @@ public class RedStoneWireBlock extends Block {
+@@ -434,8 +452,14 @@ public class RedstoneWireBlock extends Block {
              if (power == 0) {
                  return Redstone.SIGNAL_MIN;
              } else {
@@ -579,11 +589,11 @@ index 30d851052de53035849607fa04b07d2d5f92489b..0a42e99b11faba42f3022359d8a2ebbf
                      : power;
              }
 diff --git a/net/minecraft/world/level/block/state/BlockBehaviour.java b/net/minecraft/world/level/block/state/BlockBehaviour.java
-index 8eb15b39726c175c5e5ef1b301afafbb97f44a85..5cad29663455bb1772e131de5294aed5fcbff14a 100644
+index c308043082cb91822f129ca3024d014ca8625944..44180e75ba2fbabd7f92a3ddc26d803d3362cc9a 100644
 --- a/net/minecraft/world/level/block/state/BlockBehaviour.java
 +++ b/net/minecraft/world/level/block/state/BlockBehaviour.java
-@@ -541,6 +541,13 @@ public abstract class BlockBehaviour implements FeatureElement {
-             return this.constantCollisionShape;
+@@ -559,6 +559,13 @@ public abstract class BlockBehaviour implements FeatureElement {
+             return this.isSpecialCollidingBlock;
          }
          // Paper end - optimise collisions
 +        // Sakura start - cache vanilla and eigencraft wires
@@ -594,9 +604,9 @@ index 8eb15b39726c175c5e5ef1b301afafbb97f44a85..5cad29663455bb1772e131de5294aed5
 +        }
 +        // Sakura end - cache vanilla and eigencraft wires
  
-         protected BlockStateBase(final Block owner, final Property<?>[] propertyKeys, final Comparable<?>[] propertyValues) {
-             super(owner, propertyKeys, propertyValues);
-@@ -658,6 +665,7 @@ public abstract class BlockBehaviour implements FeatureElement {
+         // Paper start - optimise TypedInstance
+         private final Block blockOwner;
+@@ -688,6 +695,7 @@ public abstract class BlockBehaviour implements FeatureElement {
                  }
              }
              // Paper end - optimise collisions
@@ -631,10 +641,10 @@ index 1c7862ae4eaeb4d83e0fb423c86489f534e92be5..41a9228149bfc8a3e776518f338a6aa0
              this.addedThisLayer.clear();
              this.count = 0;
 diff --git a/net/minecraft/world/level/redstone/DefaultRedstoneWireEvaluator.java b/net/minecraft/world/level/redstone/DefaultRedstoneWireEvaluator.java
-index 2540a39f40827ff864a9b3e8bec5cb7b43dbcebd..480366f930e4f6ea04d6d69d989e562c8c5b81f1 100644
+index cbafeae62ff337e90e7d248f8898001e36e4427c..af9b486e083f2d181cc997f3e84012323bcfd1bf 100644
 --- a/net/minecraft/world/level/redstone/DefaultRedstoneWireEvaluator.java
 +++ b/net/minecraft/world/level/redstone/DefaultRedstoneWireEvaluator.java
-@@ -27,7 +27,24 @@ public class DefaultRedstoneWireEvaluator extends RedstoneWireEvaluator {
+@@ -27,7 +27,25 @@ public class DefaultRedstoneWireEvaluator extends RedstoneWireEvaluator {
          }
          if (previousStrength != targetStrength) {
              // Paper end - Call BlockRedstoneEvent
@@ -646,7 +656,8 @@ index 2540a39f40827ff864a9b3e8bec5cb7b43dbcebd..480366f930e4f6ea04d6d69d989e562c
 +                null,
 +                level.neighborUpdater.getUpdateDepth(),
 +                previousStrength,
-+                targetStrength
++                targetStrength,
++                false
 +            );
 +
 +            if (level.localConfig().at(pos).redstoneBehaviour.cache() && redstoneWireCache.cache(level, sourceKey)) {
@@ -656,10 +667,10 @@ index 2540a39f40827ff864a9b3e8bec5cb7b43dbcebd..480366f930e4f6ea04d6d69d989e562c
              if (level.getBlockState(pos) == state) {
 +                redstoneWireCache.wirePower(pos, previousStrength, targetStrength);
 +                // Sakura end - cache vanilla and eigencraft wires
-                 level.setBlock(pos, state.setValue(RedStoneWireBlock.POWER, targetStrength), Block.UPDATE_CLIENTS);
+                 level.setBlock(pos, state.setValue(RedstoneWireBlock.POWER, targetStrength), Block.UPDATE_CLIENTS);
              }
  
-@@ -39,6 +56,7 @@ public class DefaultRedstoneWireEvaluator extends RedstoneWireEvaluator {
+@@ -39,6 +57,7 @@ public class DefaultRedstoneWireEvaluator extends RedstoneWireEvaluator {
              }
  
              for (BlockPos blockPos : toUpdate) {
@@ -668,10 +679,10 @@ index 2540a39f40827ff864a9b3e8bec5cb7b43dbcebd..480366f930e4f6ea04d6d69d989e562c
              }
          }
 diff --git a/net/minecraft/world/level/redstone/NeighborUpdater.java b/net/minecraft/world/level/redstone/NeighborUpdater.java
-index 041ed95948ff6bb4cf3610ce4522a6ba105b6812..f39f10408705d1a92a5c884c8276d09ddfdb2b3e 100644
+index 1cfd1ad78d6c4d39de47d134d1c8c63748021404..878b704564be7ebd55a6da4c5cfc3ac123a6bcb4 100644
 --- a/net/minecraft/world/level/redstone/NeighborUpdater.java
 +++ b/net/minecraft/world/level/redstone/NeighborUpdater.java
-@@ -17,6 +17,12 @@ import org.jspecify.annotations.Nullable;
+@@ -18,6 +18,12 @@ import org.jspecify.annotations.Nullable;
  public interface NeighborUpdater {
      Direction[] UPDATE_ORDER = new Direction[]{Direction.WEST, Direction.EAST, Direction.DOWN, Direction.UP, Direction.NORTH, Direction.SOUTH};
  

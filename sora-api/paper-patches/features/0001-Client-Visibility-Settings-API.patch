@@ -5,10 +5,10 @@ Subject: [PATCH] Client Visibility Settings API
 
 
 diff --git a/src/main/java/org/bukkit/entity/Player.java b/src/main/java/org/bukkit/entity/Player.java
-index 7008fc3cbf465df16b18becab58befe79932250b..94a3bc2cd210972f5fc182b35e7d971da42f9742 100644
+index fd522a6ed30a2ccd70a835cf45082a19653a6274..fab4233a79b6fc95f39666adf2e8efbcd0d9e877 100644
 --- a/src/main/java/org/bukkit/entity/Player.java
 +++ b/src/main/java/org/bukkit/entity/Player.java
-@@ -76,6 +76,14 @@ public interface Player extends HumanEntity, Conversable, OfflinePlayer, PluginM
+@@ -80,6 +80,14 @@ public interface Player extends HumanEntity, Conversable, OfflinePlayer, PluginM
  
      void setTrackingRangeModifier(final double modifier);
      // Sakura end - entity tracking range modifier

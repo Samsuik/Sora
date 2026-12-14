@@ -5,13 +5,13 @@ Subject: [PATCH] Client Visibility Settings
 
 
 diff --git a/me/samsuik/sakura/SakuraFeatureHooks.java b/me/samsuik/sakura/SakuraFeatureHooks.java
-index 568cc57e7f8b7fb63255964a86ddd0988f01bf08..3f2d4a9d4cb78fb4b3b203fe232b7dfa4a2dbd97 100644
+index 2bd846344c5cbf9f43a05afa2101615c82d00462..f3d94eab3afd4e8bd1b6abce90b173f49ec67f94 100644
 --- a/me/samsuik/sakura/SakuraFeatureHooks.java
 +++ b/me/samsuik/sakura/SakuraFeatureHooks.java
 @@ -1,6 +1,9 @@
  package me.samsuik.sakura;
  
- import io.papermc.paper.configuration.type.Duration;
+ import io.papermc.paper.configuration.type.time.Duration;
 +import me.samsuik.sakura.command.subcommand.FPSCommand;
 +import me.samsuik.sakura.command.subcommand.VisualCommand;
 +import me.samsuik.sakura.player.visibility.VisibilityTypes;
@@ -95,7 +95,7 @@ index 0000000000000000000000000000000000000000..6450f2013eb71b956fcdfb2aa8ba0050
 +}
 diff --git a/me/samsuik/sakura/player/visibility/FilterOrModifyPackets.java b/me/samsuik/sakura/player/visibility/FilterOrModifyPackets.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..3cc3b047cdd871e5f80ccd8b65c4b9fb0582f7bb
+index 0000000000000000000000000000000000000000..a8c67113e1f7013c8596e60f3a7ff225fe8e599a
 --- /dev/null
 +++ b/me/samsuik/sakura/player/visibility/FilterOrModifyPackets.java
 @@ -0,0 +1,109 @@
@@ -187,13 +187,13 @@ index 0000000000000000000000000000000000000000..3cc3b047cdd871e5f80ccd8b65c4b9fb
 +        if (settings.isToggled(VisibilityTypes.SPAWNERS)) {
 +            ClientboundLevelChunkPacketData chunkData = null;
 +            if (packet instanceof final ClientboundLevelChunkWithLightPacket chunkPacket) {
-+                chunkData = chunkPacket.getChunkData();
++                chunkData = chunkPacket.chunkData();
 +            } else if (packet instanceof final ClientboundLevelChunkPacketData chunkPacket) {
 +                chunkData = chunkPacket;
 +            }
 +
 +            if (chunkData != null) {
-+                chunkData.blockEntitiesData.removeIf(blockEntity -> blockEntity.type == BlockEntityTypes.MOB_SPAWNER);
++                chunkData.blockEntitiesData.removeIf(blockEntity -> blockEntity.type() == BlockEntityTypes.MOB_SPAWNER);
 +            }
 +
 +            if (packet instanceof final ClientboundBlockEntityDataPacket bedPacket && bedPacket.getType() == BlockEntityTypes.MOB_SPAWNER) {
@@ -328,7 +328,7 @@ index 0000000000000000000000000000000000000000..5239478c397169f82206fcaefb77f71d
 +}
 diff --git a/me/samsuik/sakura/player/visibility/VisibilityGui.java b/me/samsuik/sakura/player/visibility/VisibilityGui.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..84184ec247b1a2268a935f58f7ffd6440d35859c
+index 0000000000000000000000000000000000000000..f232d5f63c2f91bba8ccd660ac5e75b61380427a
 --- /dev/null
 +++ b/me/samsuik/sakura/player/visibility/VisibilityGui.java
 @@ -0,0 +1,100 @@
@@ -339,7 +339,7 @@ index 0000000000000000000000000000000000000000..84184ec247b1a2268a935f58f7ffd644
 +import me.samsuik.sakura.player.gui.FeatureGui;
 +import me.samsuik.sakura.player.gui.FeatureGuiInventory;
 +import me.samsuik.sakura.player.gui.components.ItemButton;
-+import me.samsuik.sakura.player.gui.components.ItemSwitch;
++import me.samsuik.sakura.player.gui.components.ItemList;
 +import net.kyori.adventure.text.Component;
 +import org.bukkit.Material;
 +import org.bukkit.NamespacedKey;
@@ -390,7 +390,7 @@ index 0000000000000000000000000000000000000000..84184ec247b1a2268a935f58f7ffd644
 +            final int slot = slots.dequeueInt();
 +
 +            // Switch between the visibility states
-+            final ItemSwitch itemSwitch = new ItemSwitch(
++            final ItemList itemList = new ItemList(
 +                VisibilityGuiItems.GUI_ITEMS.get(type),
 +                slot, index,
 +                (_, clickedInventory) -> {
@@ -399,7 +399,7 @@ index 0000000000000000000000000000000000000000..84184ec247b1a2268a935f58f7ffd644
 +                }
 +            );
 +
-+            inventory.addComponent(itemSwitch, MENU_ITEMS_KEY);
++            inventory.addComponent(itemList, MENU_ITEMS_KEY);
 +        }
 +    }
 +
@@ -508,11 +508,11 @@ index 0000000000000000000000000000000000000000..6dafd5095629ced8ef2ef9fffbf135ac
 +    }
 +}
 diff --git a/net/minecraft/network/protocol/game/ClientboundLevelChunkPacketData.java b/net/minecraft/network/protocol/game/ClientboundLevelChunkPacketData.java
-index a52f93d0563f713b1d2b707cdb6ab74e4793a54d..98e2b8f98c95d61b497c6fbe20b64c24852aaa95 100644
+index 3378ff46c4e9252ca76916f1c4eb1f3294828b75..ba052ff7c2e6abb4a68c949afa6a30ac6d529468 100644
 --- a/net/minecraft/network/protocol/game/ClientboundLevelChunkPacketData.java
 +++ b/net/minecraft/network/protocol/game/ClientboundLevelChunkPacketData.java
-@@ -31,7 +31,7 @@ public class ClientboundLevelChunkPacketData {
-     private static final int TWO_MEGABYTES = 2097152; // Paper - diff on change - if this changes, update PacketEncoder
+@@ -40,7 +40,7 @@ public class ClientboundLevelChunkPacketData {
+     );
      private final Map<Heightmap.Types, long[]> heightmaps;
      private final byte[] buffer;
 -    private final List<ClientboundLevelChunkPacketData.BlockEntityInfo> blockEntitiesData;
@@ -520,29 +520,11 @@ index a52f93d0563f713b1d2b707cdb6ab74e4793a54d..98e2b8f98c95d61b497c6fbe20b64c24
      // Paper start - Handle oversized block entities in chunks
      private final java.util.List<net.minecraft.network.protocol.Packet<?>> extraPackets = new java.util.ArrayList<>();
      private static final int BLOCK_ENTITY_LIMIT = Integer.getInteger("Paper.excessiveTELimit", 750);
-@@ -153,7 +153,7 @@ public class ClientboundLevelChunkPacketData {
-         return this.heightmaps;
-     }
- 
--    private static class BlockEntityInfo {
-+    public static class BlockEntityInfo { // Sakura - client visibility settings; package-protected -> public; ATs for some reason don't work here
-         public static final StreamCodec<RegistryFriendlyByteBuf, ClientboundLevelChunkPacketData.BlockEntityInfo> STREAM_CODEC = StreamCodec.ofMember(
-             ClientboundLevelChunkPacketData.BlockEntityInfo::write, ClientboundLevelChunkPacketData.BlockEntityInfo::new
-         );
-@@ -162,7 +162,7 @@ public class ClientboundLevelChunkPacketData {
-         );
-         private final int packedXZ;
-         private final int y;
--        private final BlockEntityType<?> type;
-+        public final BlockEntityType<?> type; // Sakura - client visibility settings; private -> public; ATs for some reason don't work here
-         private final @Nullable CompoundTag tag;
- 
-         private BlockEntityInfo(final int packedXZ, final int y, final BlockEntityType<?> type, final @Nullable CompoundTag tag) {
 diff --git a/net/minecraft/server/level/ChunkMap.java b/net/minecraft/server/level/ChunkMap.java
-index 6e150beab056aefa785a5a8f0c89fe14c3bdb9a8..555c7c0b4feda269c96a227d4bf49913b0ca8a63 100644
+index 9c5ff94274e8d6420206f83c579c5f3ecccd7ca4..853b13d3a3ae017c22e4141bba3e2529b1175e3c 100644
 --- a/net/minecraft/server/level/ChunkMap.java
 +++ b/net/minecraft/server/level/ChunkMap.java
-@@ -1381,6 +1381,7 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
+@@ -1420,6 +1420,7 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
                      && this.entity.broadcastToPlayer(player)
                      && ChunkMap.this.isChunkTracked(player, this.entity.chunkPosition().x(), this.entity.chunkPosition().z());
                  // Paper end - Configurable entity tracking range by Y
@@ -551,39 +533,23 @@ index 6e150beab056aefa785a5a8f0c89fe14c3bdb9a8..555c7c0b4feda269c96a227d4bf49913
                  if (visibleToPlayer && !player.getBukkitEntity().canSee(this.entity.getBukkitEntity())) { // Paper - only consider hits
                      visibleToPlayer = false;
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index 1ee9a2e807fa165cfbb41a39b6ca5114e88521d8..78bb2de647b30329d848e1b61b3800b5fb493ad6 100644
+index 1d4c06e4b62ae2389ee13e569d1927c5a0cda9c5..37e258cbe5daf29aca616a6f2d23eb4d01e93b81 100644
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
-@@ -2098,6 +2098,24 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -2118,7 +2118,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+         Optional<Holder<SoundEvent>> effectiveExplosionSound = source != null && source.isSilent() ? Optional.empty() : Optional.ofNullable(explosionSound);
+ 
          for (ServerPlayer player : this.players) {
-             if (player.distanceToSqr(center) < 4096.0) {
-                 Optional<Vec3> playerKnockback = Optional.ofNullable(explosion.getHitPlayers().get(player));
-+                // Sakura start - client visibility settings; let players toggle explosion particles
-+                if (me.samsuik.sakura.player.visibility.FilterOrModifyPackets.filterExplosion(center, player, this.getGameTime(), this.minimalVisibility)) {
-+                    if (playerKnockback.isPresent() && !this.paperConfig().environment.disableExplosionKnockback) {
-+                        player.connection.send(new net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket(
-+                            Short.MIN_VALUE - 2048,
-+                            new net.minecraft.world.entity.PositionMoveRotation(
-+                                Vec3.ZERO,
-+                                playerKnockback.get(),
-+                                0.0f,
-+                                0.0f
-+                            ),
-+                            net.minecraft.world.entity.Relative.ALL
-+                        ));
-+                    }
-+
-+                    continue;
-+                }
-+                // Sakura end - client visibility settings; let players toggle explosion particles
-                 player.connection.send(new ClientboundExplodePacket(center, r, blockCount, playerKnockback, explosionParticle, explosionSound, blockParticles));
+-            if (player.distanceToSqr(center) < 4096.0) {
++            if (player.distanceToSqr(center) < 4096.0 && !me.samsuik.sakura.player.visibility.FilterOrModifyPackets.filterExplosion(center, player, this.getGameTime(), this.minimalVisibility)) { // Sakura - client visibility settings; let players toggle explosion particles
+                 player.connection.send(new ClientboundExplodePacket(center, r, blockCount, explosionParticle, effectiveExplosionSound, blockParticles));
              }
          }
 diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
-index fc9cd52dfaf1a9645e875ce128d7be299bcd4ee7..25a710844c7aeeeb60e310c76a724ff135b94de0 100644
+index ccef2c06e43e71651481a4b91180313b01a17c71..2017103980f7fd37bcf92c6c3f4b63166656625b 100644
 --- a/net/minecraft/server/level/ServerPlayer.java
 +++ b/net/minecraft/server/level/ServerPlayer.java
-@@ -475,6 +475,7 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+@@ -484,6 +484,7 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
      }
      // Paper end - rewrite chunk system
      public double trackingRangeModifier = 1.0; // Sakura - entity tracking range modifier api
@@ -592,10 +558,10 @@ index fc9cd52dfaf1a9645e875ce128d7be299bcd4ee7..25a710844c7aeeeb60e310c76a724ff1
      public ServerPlayer(final MinecraftServer server, final ServerLevel level, final GameProfile gameProfile, final ClientInformation clientInformation) {
          super(level, gameProfile);
 diff --git a/net/minecraft/server/network/ServerCommonPacketListenerImpl.java b/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
-index 115f3fa2e938e3aab2584e0932f4412755358d5f..242cc5e2a4a42af85d804356b9e7811b152175e4 100644
+index bf28f631a4e3fe0f2eaa12d7434fe4322b5e7d8a..eeee40d6322fd0d706f8fc6dc3db73d80b2bd580 100644
 --- a/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
 +++ b/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
-@@ -351,6 +351,17 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
+@@ -372,6 +372,17 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
          } else if (packet instanceof net.minecraft.network.protocol.game.ClientboundSetDefaultSpawnPositionPacket defaultSpawnPositionPacket && this instanceof ServerGamePacketListenerImpl serverGamePacketListener) {
              serverGamePacketListener.player.compassTarget = org.bukkit.craftbukkit.util.CraftLocation.toBukkit(defaultSpawnPositionPacket.respawnData().pos(), serverGamePacketListener.getPlayer().level());
          }
@@ -614,10 +580,10 @@ index 115f3fa2e938e3aab2584e0932f4412755358d5f..242cc5e2a4a42af85d804356b9e7811b
          if (packet.isTerminal()) {
              this.close();
 diff --git a/net/minecraft/world/level/Level.java b/net/minecraft/world/level/Level.java
-index 986c54037ffa9829ea6c457aae102725fc627158..1b58f77e481548646015af4a2962f8c79571f90f 100644
+index 4fe88238b3843ad27d7ef9af60e5439816ec917d..ee05cc9d6d86ddbec047902f9a91c31aa69427b5 100644
 --- a/net/minecraft/world/level/Level.java
 +++ b/net/minecraft/world/level/Level.java
-@@ -888,6 +888,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+@@ -879,6 +879,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
          return this.blockStateRevisionCounter.get();
      }
      // Sakura end - implement state watchers and tick scheduler

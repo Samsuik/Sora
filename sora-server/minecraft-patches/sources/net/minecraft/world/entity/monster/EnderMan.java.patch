@@ -1,25 +1,24 @@
---- a/net/minecraft/world/entity/monster/EnderMan.java
-+++ b/net/minecraft/world/entity/monster/EnderMan.java
-@@ -83,6 +_,7 @@
+--- a/net/minecraft/world/entity/monster/Enderman.java
++++ b/net/minecraft/world/entity/monster/Enderman.java
+@@ -87,6 +_,7 @@
      private static final UniformInt PERSISTENT_ANGER_TIME = TimeUtil.rangeOfSeconds(20, 39);
      private long persistentAngerEndTime;
      private @Nullable EntityReference<LivingEntity> persistentAngerTarget;
-+    private long lastTeleportAttemptTime; // Sakura - fix endermen teleporting causing lag
++    private long lastTeleportAttemptTime; // Sakura - throttle enderman teleporting
  
-     public EnderMan(final EntityType<? extends EnderMan> type, final Level level) {
+     public Enderman(final EntityType<? extends Enderman> type, final Level level) {
          super(type, level);
-@@ -330,6 +_,14 @@
-     }
+@@ -335,6 +_,13 @@
  
-     private boolean teleport(final double x, final double y, final double z) {
-+        // Sakura start - fix endermen teleporting causing lag
+     @VisibleForTesting
+     public boolean teleport(final double x, final double y, final double z) {
++        // Sakura start - throttle enderman teleporting
 +        if (this.tickCount == this.lastTeleportAttemptTime) {
 +            return false;
 +        }
-+
 +        this.lastTeleportAttemptTime = this.tickCount;
-+        // Sakura end - fix endermen teleporting causing lag
++        // Sakura end - throttle enderman teleporting
 +
-         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(x, y, z);
- 
-         while (pos.getY() > this.level().getMinY() && !this.level().getBlockState(pos).blocksMotion()) {
+         if (this.isPassenger()) {
+             return false;
+         }

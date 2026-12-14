@@ -5,10 +5,10 @@ Subject: [PATCH] Legacy lava block formation
 
 
 diff --git a/net/minecraft/world/level/block/LiquidBlock.java b/net/minecraft/world/level/block/LiquidBlock.java
-index 03794d2486cb4e88009f5817b5281122394d8706..139128ed8e7dc13a962bcce250d1aeb652977856 100644
+index 57344c8f75fc36d6e682b84ff8a5f5d5d2934731..3bbd32a0ee668c156d8e3df804f93904afa3318a 100644
 --- a/net/minecraft/world/level/block/LiquidBlock.java
 +++ b/net/minecraft/world/level/block/LiquidBlock.java
-@@ -249,7 +249,14 @@ public class LiquidBlock extends Block implements BucketPickup {
+@@ -230,7 +230,14 @@ public class LiquidBlock extends Block implements BucketPickup {
                      // Sakura start - configure server mechanics
                      final FluidState fluidState = state.getFluidState();
                      final Block convertToBlock = fluidState.isSource() ? Blocks.OBSIDIAN : Blocks.COBBLESTONE;
@@ -25,13 +25,13 @@ index 03794d2486cb4e88009f5817b5281122394d8706..139128ed8e7dc13a962bcce250d1aeb6
                          return true;
                      }
 diff --git a/net/minecraft/world/level/material/LavaFluid.java b/net/minecraft/world/level/material/LavaFluid.java
-index 73511cccb03f7da0217412af96e5e74cd444afe6..1d90b6e5d1d040f2b3d7c4ed99cdb86b027de2eb 100644
+index d706e27ee1b322862d460fc00e0574bb7bf01209..6ae0a08a3bb31c9df692f916b278a1ca0f7215a0 100644
 --- a/net/minecraft/world/level/material/LavaFluid.java
 +++ b/net/minecraft/world/level/material/LavaFluid.java
-@@ -186,9 +186,16 @@ public abstract class LavaFluid extends FlowingFluid {
+@@ -165,9 +165,16 @@ public class LavaFluid extends FlowingFluid {
  
      @Override
-     public boolean canBeReplacedWith(final FluidState state, final BlockGetter level, final BlockPos pos, final Fluid other, final Direction direction) {
+     public boolean canBeReplacedWith(final FluidState state, final BlockGetter level, final BlockPos pos, final FluidState other, final Direction direction) {
 -        // Sakura start - configure server mechanics
 -        if (level instanceof ServerLevel serverLevel && serverLevel.localConfig().at(pos).mechanicsTarget.before(me.samsuik.sakura.mechanics.MechanicVersion.v1_13)) {
 -            return false;
@@ -49,13 +49,13 @@ index 73511cccb03f7da0217412af96e5e74cd444afe6..1d90b6e5d1d040f2b3d7c4ed99cdb86b
          // Sakura end - configure server mechanics
          return state.getHeight(level, pos) >= 0.44444445F && other.is(FluidTags.WATER);
 diff --git a/net/minecraft/world/level/material/WaterFluid.java b/net/minecraft/world/level/material/WaterFluid.java
-index de813b778203e9766cad5f066ef487bf77668985..d14f7298180437730c4023d7d02499352e006107 100644
+index 1b35d69ecebd3a9f0ca74a75d1f6f155770d2de9..821a889c0be4a8f1dffa29c6c2b95a3f70c570b9 100644
 --- a/net/minecraft/world/level/material/WaterFluid.java
 +++ b/net/minecraft/world/level/material/WaterFluid.java
-@@ -130,10 +130,18 @@ public abstract class WaterFluid extends FlowingFluid {
+@@ -92,10 +92,18 @@ public class WaterFluid extends FlowingFluid {
  
      @Override
-     public boolean canBeReplacedWith(final FluidState state, final BlockGetter level, final BlockPos pos, final Fluid other, final Direction direction) {
+     public boolean canBeReplacedWith(final FluidState state, final BlockGetter level, final BlockPos pos, final FluidState other, final Direction direction) {
 -        // Sakura start - configure server mechanics
 -        final boolean canReplace = direction == Direction.DOWN
 -            || level instanceof ServerLevel serverLevel

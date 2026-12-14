@@ -19,7 +19,7 @@ The current packets modified/obfuscated are the following:
     # with packets instead of every single player within tracking distance
 
 diff --git a/net/minecraft/network/syncher/SynchedEntityData.java b/net/minecraft/network/syncher/SynchedEntityData.java
-index 0075164bf057271d63a8b97473aa5c41c03eac91..f3c64700c02d307fc08376e0f4efca87659aba98 100644
+index bdb4f9f5052fa5c919783b9cbe744c4c55cf9cae..27354aac209a55b46f830e6b0f349a018ea50970 100644
 --- a/net/minecraft/network/syncher/SynchedEntityData.java
 +++ b/net/minecraft/network/syncher/SynchedEntityData.java
 @@ -20,6 +20,30 @@ public class SynchedEntityData {
@@ -129,22 +129,23 @@ index 0075164bf057271d63a8b97473aa5c41c03eac91..f3c64700c02d307fc08376e0f4efca87
          public DataItem(final EntityDataAccessor<T> accessor, final T initialValue) {
              this.accessor = accessor;
 diff --git a/net/minecraft/server/level/ServerEntity.java b/net/minecraft/server/level/ServerEntity.java
-index 60af82925d2f7e605bf7340cf01f1a5668f4d725..8597280fbc49c7d74bec872a62355dbfbf44042b 100644
+index f3154bc448a990bbb18b2f58144d639a21678e1f..cb63dce0e5abfaf3f59ac434f965a89bd80b46b3 100644
 --- a/net/minecraft/server/level/ServerEntity.java
 +++ b/net/minecraft/server/level/ServerEntity.java
-@@ -142,7 +142,7 @@ public class ServerEntity {
+@@ -151,7 +151,7 @@ public class ServerEntity {
              this.entity.syncPosition = false;
          }
  
--        if (this.forceStateResync || this.tickCount % this.updateInterval == 0 || this.entity.needsSync || this.entity.getEntityData().isDirty()) { // Paper - fix desync when a player is added to the tracker
-+        if (this.forceStateResync || this.tickCount % this.updateInterval == 0 || this.entity.needsSync || this.entity.getEntityData().isForeignDirty()) { // Slice - packet obfuscation and reduction // Paper - fix desync when a player is added to the tracker
+-        if (this.entity.needsSync || this.updateInterval.test(this.tickCount) || this.entity.getEntityData().isDirty()) {
++        if (this.entity.needsSync || this.updateInterval.test(this.tickCount) || this.entity.getEntityData().isForeignDirty()) { // Slice - packet obfuscation and reduction
              byte yRotn = Mth.packDegrees(this.entity.getYRot());
              byte xRotn = Mth.packDegrees(this.entity.getXRot());
              boolean shouldSendRotation = Math.abs(yRotn - this.lastSentYRot) >= 1 || Math.abs(xRotn - this.lastSentXRot) >= 1;
-@@ -399,6 +399,15 @@ public class ServerEntity {
+@@ -497,7 +497,15 @@ public class ServerEntity {
+         List<SynchedEntityData.DataValue<?>> packedValues = entityData.packDirty();
          if (packedValues != null) {
              this.trackedDataValues = entityData.getNonDefaultValues();
-             this.synchronizer.sendToTrackingPlayersAndSelf(new ClientboundSetEntityDataPacket(this.entity.getId(), packedValues));
+-            this.synchronizer.sendToTrackingPlayersAndSelf(new ClientboundSetEntityDataPacket(this.entity.getId(), packedValues));
 +            // Slice start - packet obfuscation and reduction
 +            if (!(this.entity instanceof ServerPlayer)) {
 +                packedValues = entityData.packForeignDirty(packedValues);
@@ -158,23 +159,23 @@ index 60af82925d2f7e605bf7340cf01f1a5668f4d725..8597280fbc49c7d74bec872a62355dbf
  
          if (this.entity instanceof LivingEntity livingEntity) {
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index 6b9dbc9d14bf338ee392d4981801c95f39aa24a5..c3d14115f550405451ffc5a0383520bdd3e903cf 100644
+index 5259e4fc76acab596ac305fcccdcb6788f3ca003..cf06e5dfd62e7c2fb4723a2baa3cbf3a829a7d32 100644
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
-@@ -4075,7 +4075,7 @@ public abstract class Entity
-             }
-             return;
+@@ -4183,7 +4183,7 @@ public abstract class Entity
+             newAmount = event.getAmount();
          }
--        this.entityData.set(DATA_AIR_SUPPLY_ID, event.getAmount());
-+        this.entityData.set(DATA_AIR_SUPPLY_ID, event.getAmount(), this.getMaxAirSupply()); // Slice - packet obfuscation and reduction
-         // CraftBukkit end
+ 
+-        this.entityData.set(DATA_AIR_SUPPLY_ID, newAmount);
++        this.entityData.set(DATA_AIR_SUPPLY_ID, newAmount, this.getMaxAirSupply()); // Slice - packet obfuscation and reduction
+         // Paper end - EntityAirChangeEvent
      }
  
 diff --git a/net/minecraft/world/entity/item/FallingBlockEntity.java b/net/minecraft/world/entity/item/FallingBlockEntity.java
-index e95bbaf2bda47c323bd42c12675c84369aa60e6b..44e83e252d3755976ed9ccd2d9b83ba3de19175b 100644
+index 6101af8c1cc9966ee024593742deac7c8a499792..63acbe85884efaf58ad585ae28312165bb4966da 100644
 --- a/net/minecraft/world/entity/item/FallingBlockEntity.java
 +++ b/net/minecraft/world/entity/item/FallingBlockEntity.java
-@@ -236,7 +236,7 @@ public class FallingBlockEntity extends Entity implements me.samsuik.sakura.enti
+@@ -254,7 +254,7 @@ public class FallingBlockEntity extends Entity implements me.samsuik.sakura.enti
      }
  
      public void setStartPos(final BlockPos pos) {
@@ -184,27 +185,27 @@ index e95bbaf2bda47c323bd42c12675c84369aa60e6b..44e83e252d3755976ed9ccd2d9b83ba3
  
      public BlockPos getStartPos() {
 diff --git a/net/minecraft/world/entity/item/PrimedTnt.java b/net/minecraft/world/entity/item/PrimedTnt.java
-index 2d99347eb7106665b80988680a025cd23daa4c6b..0fc859bb512315eb1cc412a9ab6558c6c9baf6b9 100644
+index 46a2b6bf92402fd5e0c23752b4310f971aaf7351..da23834cd7d33f50b50c58393d527cc34455c510 100644
 --- a/net/minecraft/world/entity/item/PrimedTnt.java
 +++ b/net/minecraft/world/entity/item/PrimedTnt.java
-@@ -297,7 +297,11 @@ public class PrimedTnt extends Entity implements TraceableEntity, me.samsuik.sak
+@@ -325,7 +325,11 @@ public class PrimedTnt extends Entity implements TraceableEntity, me.samsuik.sak
      }
  
      public void setFuse(final int time) {
 -        this.entityData.set(DATA_FUSE_ID, time);
 +        // Slice start - packet obfuscation and reduction; obfuscate tnt fuse
-+        final int phase = ((time / 10) & 1) == 0 ? 10 : 0;
-+        final int obfuscatedFuse = 80 + phase - 9;
++        final int phase = (((time - 1) / 10) & 1) == 0 ? 0 : 10;
++        final int obfuscatedFuse = 80 - phase - 1;
 +        this.entityData.set(DATA_FUSE_ID, time, obfuscatedFuse);
 +        // Slice end - packet obfuscation and reduction; obfuscate tnt fuse
      }
  
      public int getFuse() {
 diff --git a/net/minecraft/world/entity/player/Player.java b/net/minecraft/world/entity/player/Player.java
-index e22b79b09f5319a92caa0d5f8d9db65d9fc87534..3aca2977291508efabf78b6547ae99b2ab18094d 100644
+index c59e8255d344fdafbbdab835b7b3eff17772cb96..e05276cf48c3ef057c3147a5f0f32f6b98086f76 100644
 --- a/net/minecraft/world/entity/player/Player.java
 +++ b/net/minecraft/world/entity/player/Player.java
-@@ -613,7 +613,7 @@ public abstract class Player extends Avatar implements ContainerUser {
+@@ -670,7 +670,7 @@ public abstract class Player extends Avatar implements ContainerUser {
  
      public void increaseScore(final int amount) {
          int score = this.getScore();
